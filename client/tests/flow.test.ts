@@ -46,7 +46,7 @@ test('完整链路：启动拉配置 → 5 次节点存档 → 通关榜结算',
   assert.equal(result.conflicts, 0);
   assert.deepEqual(
     result.settlement.map((s) => s.boardId),
-    ['clear_time_d1', 'deepest_node', 'season_point'],
+    ['clear_time_d1'],
   );
   for (const item of result.settlement) assert.equal(item.result.accepted, true, item.boardId);
   assert.ok(cache.load()?.hash, '配置应写入缓存');

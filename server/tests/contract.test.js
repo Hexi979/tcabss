@@ -395,56 +395,32 @@ test('rank.submitMany：未知榜单独返回 3004，不影响其它榜', async 
   assert.equal(res.data.results[1].accepted, true);
 });
 
-test('单一难度榜登记：clear_time_d1 + deepest_node + season_point', async () => {
-  assert.deepEqual(Object.keys(core.BOARD_DEFS), ['clear_time_d1', 'deepest_node', 'season_point']);
+test('只有通关时长榜：clear_time_d1，其它榜一律 3004', async () => {
+  assert.deepEqual(Object.keys(core.BOARD_DEFS), ['clear_time_d1']);
   const db = new FakeDb();
   const me = makeCtx(db, { openid: 'u8' });
-  // D1 通关时长榜
   const d1 = await call('rank', 'rank.submit', { boardId: 'clear_time_d1', runId: 'd1', difficulty: 1, node: 12, hp: 30, maxHp: 72, turns: 30, durationMs: 900000 }, me);
   assert.equal(d1.code, 0);
   assert.equal(d1.data.accepted, true);
   // 未开放难度直接拒收
   const d2 = await call('rank', 'rank.submit', { boardId: 'clear_time_d1', runId: 'd2', difficulty: 2, node: 12, hp: 30, maxHp: 72, turns: 30, durationMs: 900000 }, me);
   assert.equal(d2.code, 3002);
-  // 已删除的旧难度榜按未登记处理
-  const d6 = await call('rank', 'rank.submit', { boardId: 'clear_time_d6', runId: 'd6', difficulty: 1, node: 12, hp: 30, maxHp: 72, turns: 30, durationMs: 900000 }, me);
-  assert.equal(d6.code, 3004);
-  const oldBoard = await call('rank', 'rank.submit', { boardId: 'clear_time', runId: 'old', difficulty: 1, node: 12, hp: 30, maxHp: 72, turns: 30, durationMs: 900000 }, me);
-  assert.equal(oldBoard.code, 3004);
+  // 已删除的榜按未登记处理
+  for (const boardId of ['clear_time', 'clear_time_d2', 'clear_time_d6', 'deepest_node', 'season_point']) {
+    const res = await call('rank', 'rank.submitMany', {
+      boardIds: [boardId],
+      runId: `x-${boardId}`,
+      difficulty: 1,
+      node: 12,
+      hp: 30,
+      maxHp: 72,
+      turns: 30,
+      durationMs: 900000,
+    }, me);
+    assert.equal(res.code, 0);
+    assert.equal(res.data.results[0].code, 3004, boardId);
+  }
   // 未通关不进时长榜
   const notClear = await call('rank', 'rank.submit', { boardId: 'clear_time_d1', runId: 'nc', difficulty: 1, node: 5, hp: 30, maxHp: 72, turns: 10, durationMs: 300000 }, me);
   assert.equal(notClear.code, 3002);
-  // 最高节点榜与赛季积分榜：一次批量提交，越大越好
-  const high = await call('rank', 'rank.submitMany', {
-    boardIds: ['deepest_node', 'season_point'],
-    runId: 'n1',
-    difficulty: 1,
-    node: 12,
-    hp: 60,
-    maxHp: 72,
-    turns: 20,
-    durationMs: 600000,
-  }, me);
-  assert.equal(high.code, 0);
-  assert.equal(high.data.failed, 0);
-  const highNode = high.data.results.find((r) => r.boardId === 'deepest_node');
-  const highPoint = high.data.results.find((r) => r.boardId === 'season_point');
-  assert.equal(highNode.accepted, true);
-  assert.equal(highNode.best, 12);
-  assert.equal(highPoint.accepted, true);
-  const low = await call('rank', 'rank.submitMany', {
-    boardIds: ['deepest_node', 'season_point'],
-    runId: 'n2',
-    difficulty: 1,
-    node: 5,
-    hp: 10,
-    maxHp: 80,
-    turns: 10,
-    durationMs: 300000,
-  }, me);
-  const lowNode = low.data.results.find((r) => r.boardId === 'deepest_node');
-  const lowPoint = low.data.results.find((r) => r.boardId === 'season_point');
-  assert.equal(lowNode.accepted, false);
-  assert.equal(lowPoint.accepted, false);
-  assert.equal(lowPoint.point < highPoint.point, true);
 });

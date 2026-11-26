@@ -94,9 +94,9 @@ async function main(): Promise<void> {
         });
         continue;
       }
-      // 一局提交三个榜：clear_time_d1（通关）+ deepest_node + season_point
-      if (result.settlement.length !== 3 || result.settlement[0].boardId !== 'clear_time_d1') {
-        failures.push({ run: i, reason: `结算榜数 ${result.settlement.length} ≠ 3 或首榜不是 clear_time_d1` });
+      // 只提交通关时长榜（D1）
+      if (result.settlement.length !== 1 || result.settlement[0].boardId !== 'clear_time_d1') {
+        failures.push({ run: i, reason: `结算榜数 ${result.settlement.length} ≠ 1 或首榜不是 clear_time_d1` });
         continue;
       }
       const rejected = result.settlement.filter((s) => !s.result.accepted);

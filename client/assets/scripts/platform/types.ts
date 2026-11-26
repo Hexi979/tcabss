@@ -222,18 +222,18 @@ export class CloudConflictError extends CloudError {
   }
 }
 
-/** 与服务端 BOARD_DEFS 一一对应：当前只开放 D1，共 3 个榜 */
+/** 与服务端 BOARD_DEFS 一一对应：只保留通关时长榜（D1） */
 export const BOARD = {
   clearTime: (difficulty: number) => `clear_time_d${difficulty}`,
   clearTimes: ['clear_time_d1'],
   deepestNode: 'deepest_node',
   seasonPoint: 'season_point',
-  all: ['clear_time_d1', 'deepest_node', 'season_point'],
+  all: ['clear_time_d1'],
+  /** 当前实际提交的榜（只保留通关时长榜） */
+  submit: ['clear_time_d1'],
 } as const;
 
-/** 一局固定提交的榜：D1 通关时长（通关才提交）+ 最高节点 + 赛季积分 */
+/** 一局固定提交的榜：D1 通关才提交通关时长榜，其余情况不提交 */
 export function boardsForRun(difficulty: number, cleared: boolean): string[] {
-  const ids = [`deepest_node`, `season_point`];
-  if (cleared && difficulty === 1) ids.unshift(`clear_time_d1`);
-  return ids;
+  return cleared && difficulty === 1 ? [...BOARD.submit] : [];
 }

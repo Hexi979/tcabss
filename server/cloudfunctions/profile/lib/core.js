@@ -23,16 +23,12 @@ const SOLO_DIFFICULTY = 1;
 
 // 全游戏仅一个榜：通关时长榜（越短越好）
 /**
- * 榜单登记（单一难度版）：
- *   clear_time_d1：D1 最快通关时长（升序，只收通关）
- *   deepest_node：最高到达节点（降序）
- *   season_point：赛季最高单局积分（降序）
- * 目前只开放 D1，D2 至 D6 的时长榜等对应难度可玩后再在这里登记。
+ * 榜单登记（只保留通关时长榜，单一难度 D1）：
+ *   clear_time_d1：D1 最快通关时长（升序，只收节点 12 的通关记录）
+ * 其它榜（deepest_node / season_point / clear_time_d2..d6）一律不再登记，提交返回 3004。
  */
 const BOARD_DEFS = {
   clear_time_d1: { metric: 'durationMs', field: 'durationMs', order: 'asc', kind: 'clear', difficulty: 1 },
-  deepest_node: { metric: 'node', field: 'node', order: 'desc', kind: 'progress' },
-  season_point: { metric: 'point', field: 'point', order: 'desc', kind: 'point' },
 };
 
 const RATE_RULES = {
