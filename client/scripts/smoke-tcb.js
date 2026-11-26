@@ -67,8 +67,8 @@ async function main() {
     elapsedMs: result.elapsedMs,
   }, null, 2));
 
-  const self = await cloud.self('season_point');
-  console.log('个人赛季名次:', JSON.stringify(self));
+  const self = await cloud.self('clear_time');
+  console.log('个人通关榜名次:', JSON.stringify(self));
 }
 
 main().catch((e) => {

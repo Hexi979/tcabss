@@ -28,7 +28,7 @@ test('CloudAdapter：非 0 code 抛 CloudError，1009 转 CloudConflictError', a
   );
 });
 
-test('完整链路：启动拉配置 → 5 次节点存档 → 3 张榜结算', async () => {
+test('完整链路：启动拉配置 → 5 次节点存档 → 通关榜结算', async () => {
   const service = new FakeService();
   const cache = memoryCacheStore();
   const logs: string[] = [];
@@ -46,7 +46,7 @@ test('完整链路：启动拉配置 → 5 次节点存档 → 3 张榜结算', 
   assert.equal(result.conflicts, 0);
   assert.deepEqual(
     result.settlement.map((s) => s.boardId),
-    ['clear_time', 'season_point', 'deepest_node'],
+    ['clear_time'],
   );
   for (const item of result.settlement) assert.equal(item.result.accepted, true, item.boardId);
   assert.ok(cache.load()?.hash, '配置应写入缓存');

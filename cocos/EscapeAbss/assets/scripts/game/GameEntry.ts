@@ -4,13 +4,15 @@
  *   启动拉配置 → 逐节点后台写存档 → 结算一次批量提交榜。
  * 编辑器预览没有 wx 时 createPlatform 自动回退 FakeService，所以场景里也能跑通。
  */
-import { _decorator, Color, Component, Game, game, Graphics, Label, Layers, Node, ResolutionPolicy, UITransform, view } from 'cc';
+import { _decorator, Color, Component, Game, game, Graphics, Label, Layers, Node, ResolutionPolicy, settings, UITransform, view } from 'cc';
 import { BootService } from '../app/boot';
+import { BundleLoader, defaultBundleSpecs } from '../app/bundleLoader';
 import { RunSession } from '../app/runSession';
 import { SaveQueue } from '../app/saveQueue';
 import { SettlementService } from '../app/settle';
 import { createPlatform, PlatformPorts } from '../platform';
 import { createCocosCache } from './ConfigCacheStore';
+import { CocosBundleHost, LocalVersionStore } from './CocosBundleHost';
 
 const { ccclass } = _decorator;
 
@@ -27,6 +29,7 @@ export class GameEntry extends Component {
     private label: Label | null = null;
     private platform: PlatformPorts | null = null;
     private session: RunSession | null = null;
+    private bundles: BundleLoader | null = null;
 
     onLoad(): void {
         // 运行时强制竖版设计分辨率：固定宽度 720，高度按机型延伸
@@ -53,6 +56,10 @@ export class GameEntry extends Component {
         try {
             this.platform = createPlatform({ envId: ENV_ID, log: (t: string) => this.log(t) });
             this.log(`平台模式 ${this.platform.mode}`);
+
+            // T14：先建资源包加载器，节点 0 前把第一段美术拉齐再继续
+            this.setupBundles();
+            await this.preloadBundles(0);
 
             const t0 = Date.now();
             const boot = await new BootService({
@@ -83,6 +90,7 @@ export class GameEntry extends Component {
 
             for (const node of [0, 3, 6, 9, 12]) {
                 const sw = Date.now();
+                await this.preloadBundles(node);
                 await this.session.commitNode(node, { hp: Math.max(1, 80 - node * 4), turns: node * 2 }, { background: true });
                 this.log(`节点 ${node} 入队 ${Date.now() - sw}ms（待写 ${queue.pending}）`);
             }
@@ -108,6 +116,28 @@ export class GameEntry extends Component {
                 .slice(0, 4)
                 .join(' | ');
             this.log(`失败：${detail}`);
+        }
+    }
+
+    // ---------- T14：分包/远程包两段加载 ----------
+
+    private setupBundles(): void {
+        const assetsCfg: any = (settings as any)?.assets ?? {};
+        const baseUrl = String(assetsCfg.server ?? '').replace(/\/$/, '');
+        const vers: Record<string, string> = assetsCfg.bundleVers ?? {};
+        this.bundles = new BundleLoader({
+            host: new CocosBundleHost((t: string) => this.log(t)),
+            store: new LocalVersionStore(),
+            specs: defaultBundleSpecs(baseUrl, vers),
+        });
+        this.log(`资源包 远程根 ${baseUrl || '（未配置，走本地）'} · 分包版本 p1=${vers['art-p1'] ?? '-'} p2=${vers['art-p2'] ?? '-'} · 远程 v${vers['art-remote'] ?? '-'}`);
+    }
+
+    private async preloadBundles(node: number): Promise<void> {
+        if (!this.bundles) return;
+        const events = await this.bundles.preloadForNode(node);
+        for (const e of events) {
+            this.log(`资源包 ${e.name} ${e.state}（第 ${e.attempts} 次 ${e.elapsedMs}ms）${e.error ? ` · ${e.error}` : ''}`);
         }
     }
 

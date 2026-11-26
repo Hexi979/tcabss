@@ -157,6 +157,23 @@ export interface IDebugPort {
   saveLog(key: string, text: string): void;
 }
 
+/** 资源包加载端口：分包（本地 subpackage）、远程包（对象存储/CDN）、主包兜底都从这走 */
+export interface IBundleHost {
+  /** 加载本地分包，引擎内部走 wx.loadSubpackage；超时由宿主实现抛错 */
+  loadSubpackage(name: string, opts: { version?: string; timeoutMs: number }): Promise<void>;
+  /** 加载远程包：baseUrl 指向对象存储/CDN 的根，宿主自行拼 remote/<name>/ */
+  loadRemote(name: string, baseUrl: string, opts: { version: string; timeoutMs: number }): Promise<void>;
+  /** 回退：加载主包里内置的兜底资源，保证弱网/断网也能进局 */
+  loadBuiltin(name: string): Promise<void>;
+}
+
+/** 版本号缓存：只存极小的一份索引，用来判断「这版已经拉过了」 */
+export interface IVersionStore {
+  get(key: string): Promise<{ version: string; baseUrl: string } | null>;
+  set(key: string, value: { version: string; baseUrl: string }): Promise<void>;
+  remove(key: string): Promise<void>;
+}
+
 /** 上层只依赖这组端口，不关心背后是云开发还是假服务 */
 export interface PlatformPorts {
   mode: 'cloud' | 'fake';
@@ -206,7 +223,5 @@ export class CloudConflictError extends CloudError {
 }
 
 export const BOARD = {
-  seasonPoint: 'season_point',
-  deepestNode: 'deepest_node',
   clearTime: 'clear_time',
 } as const;

@@ -1,0 +1,10 @@
+{
+  "platform": "web-mobile",
+  "debug": false,
+  "md5Cache": false,
+  "sourceMaps": false,
+  "buildPath": "project://build",
+  "outputName": "web-mobile",
+  "name": "EscapeAbss",
+  "startScene": "b98bbb2f-66a3-48a3-a696-852140ef7589"
+}

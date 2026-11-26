@@ -1,0 +1,17 @@
+{
+  "platform": "wechatgame",
+  "debug": false,
+  "md5Cache": true,
+  "sourceMaps": false,
+  "buildPath": "project://build",
+  "outputName": "wechatgame",
+  "name": "EscapeAbss",
+  "wechatgame": {
+    "appid": "wxe07c8a14610045e3",
+    "orientation": "portrait",
+    "separateEngine": false,
+    "highPerformanceMode": false,
+    "remoteServerAddress": "https://cloud1-d8g73vasv3c6b1572-1538139679.tcloudbaseapp.com/escape-abss",
+    "resourceURL": "https://cloud1-d8g73vasv3c6b1572-1538139679.tcloudbaseapp.com/escape-abss"
+  }
+}

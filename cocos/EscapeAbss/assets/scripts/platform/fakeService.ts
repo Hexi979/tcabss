@@ -179,15 +179,13 @@ export class FakeService {
     return Math.round(100 * w * (0.65 * progress + 0.35 * hpRatio) + (node >= 12 ? 10 : 0));
   }
 
-  private metricOf(boardId: string, d: Record<string, unknown>) {
-    if (boardId === 'deepest_node') return Number(d.node) * 100 + Number(d.difficulty);
-    if (boardId === 'season_point') return this.pointOf(d);
+  private metricOf(_boardId: string, d: Record<string, unknown>) {
     return Number(d.durationMs);
   }
 
-  private less(boardId: string, a: number, b: number) {
-    // clear_time 越小越好，其余越大越好
-    return boardId === 'clear_time' ? a < b : a > b;
+  private less(_boardId: string, a: number, b: number) {
+    // 通关时长越小越好
+    return a < b;
   }
 
   private submitRank(data: Record<string, unknown>) {

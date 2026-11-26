@@ -1,0 +1,19 @@
+{
+  "ver": "1.2.0",
+  "importer": "directory",
+  "imported": true,
+  "uuid": "dc14c42a-20af-4b49-96e1-68d532389e91",
+  "files": [],
+  "subMetas": {},
+  "userData": {
+    "isBundle": true,
+    "bundleName": "art-p1",
+    "priority": 1,
+    "compressionType": "subpackage",
+    "optimizeHotUpdate": true,
+    "inlineSpriteFrames": false,
+    "isRemote": false,
+    "isSubpackage": true,
+    "subpackageName": "art-p1"
+  }
+}

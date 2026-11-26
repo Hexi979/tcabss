@@ -1,0 +1,18 @@
+{
+  "ver": "1.2.0",
+  "importer": "directory",
+  "imported": true,
+  "uuid": "8777c8e1-9867-4d01-b560-c3247ec6405c",
+  "files": [],
+  "subMetas": {},
+  "userData": {
+    "isBundle": true,
+    "bundleName": "art-remote",
+    "priority": 3,
+    "compressionType": "zip",
+    "optimizeHotUpdate": true,
+    "inlineSpriteFrames": false,
+    "isRemote": true,
+    "isSubpackage": false
+  }
+}

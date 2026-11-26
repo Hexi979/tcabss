@@ -1,6 +1,6 @@
 /**
  * A3「脱离平台可跑通一局」的可执行实现。
- * 注入 FakePlatform（内存存档 / 内存云 / 假榜单），循环跑完整链路：启动拉配置 → 5 次节点存档 → 3 榜结算。
+ * 注入 FakePlatform（内存存档 / 内存云 / 假榜单），循环跑完整链路：启动拉配置 → 5 次节点存档 → 通关榜结算。
  * 用法：node dist/tools/simulate.js --runs 200 --platform fake [--timeout 3000] [--json]
  * 退出码：0 全部通过；1 有失败局；2 参数错误（例如 platform 不是 fake）。
  */
@@ -94,8 +94,8 @@ async function main(): Promise<void> {
         });
         continue;
       }
-      if (result.settlement.length !== 3) {
-        failures.push({ run: i, reason: `结算榜数 ${result.settlement.length} ≠ 3` });
+      if (result.settlement.length !== 1) {
+        failures.push({ run: i, reason: `结算榜数 ${result.settlement.length} ≠ 1` });
         continue;
       }
       const rejected = result.settlement.filter((s) => !s.result.accepted);

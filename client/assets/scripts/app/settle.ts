@@ -21,7 +21,7 @@ export interface SettlementBoardResult {
   result: RankSubmitResult;
 }
 
-/** 结算：一张成绩单同时提交三个榜（赛季积分 / 最深层数 / 通关用时） */
+/** 结算：通关成绩提交到唯一的通关时长榜 */
 export class SettlementService {
   constructor(private readonly rank: IRankPort, private readonly log: (...args: any[]) => void = () => {}) {}
 
@@ -42,17 +42,16 @@ export class SettlementService {
   }
 
   boardsFor(input: SettlementInput): string[] {
-    const boards: string[] = [BOARD.seasonPoint, BOARD.deepestNode];
-    if (input.cleared && input.run.node >= 12) boards.unshift(BOARD.clearTime);
-    return boards;
+    if (input.cleared && input.run.node >= 12) return [BOARD.clearTime];
+    return [];
   }
 
   async settle(input: SettlementInput): Promise<SettlementBoardResult[]> {
     const report = this.buildReport(input);
     const boards = this.boardsFor(input);
 
-    // 有批量口子就一局一次提交，3 次往返压成 1 次
-    if (typeof this.rank.submitMany === 'function' && boards.length > 1) {
+    // 有批量口子就一局一次提交，压成 1 次往返
+    if (typeof this.rank.submitMany === 'function' && boards.length > 0) {
       try {
         const batch = await this.rank.submitMany(boards, report);
         const results: SettlementBoardResult[] = batch.results.map((item) => {

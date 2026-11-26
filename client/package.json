@@ -6,6 +6,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node --test dist/tests/flow.test.js",
+    "test:bundle": "npm run build && node --test dist/tests/bundleLoader.test.js",
+    "smoke:bundle": "npm run build && node dist/tools/bundleSmoke.js",
     "simulate": "npm run build && node dist/tools/simulate.js --runs 200 --platform fake",
     "smoke": "node scripts/smoke-tcb.js"
   },

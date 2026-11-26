@@ -1,0 +1,3353 @@
+{
+  "version": 1,
+  "project": "EscapeAbss",
+  "designResolution": {
+    "width": 750,
+    "height": 1334,
+    "scale": 2
+  },
+  "atlases": {
+    "A1": {
+      "name": "A1_ui_common",
+      "dir": "main/ui/A1_ui_common",
+      "package": "main",
+      "canvas": [
+        1024,
+        1024
+      ],
+      "compress": "ASTC 6x6",
+      "kb": 461,
+      "maxWidth": 1024,
+      "maxHeight": 1024,
+      "padding": 2,
+      "extrude": 1,
+      "rotate": false
+    },
+    "A2": {
+      "name": "A2_card_frame",
+      "dir": "main/ui/A2_card_frame",
+      "package": "main",
+      "canvas": [
+        1024,
+        1024
+      ],
+      "compress": "ASTC 8x8",
+      "kb": 256,
+      "maxWidth": 1024,
+      "maxHeight": 1024,
+      "padding": 2,
+      "extrude": 1,
+      "rotate": false
+    },
+    "A3": {
+      "name": "A3_title",
+      "dir": "main/ui/A3_title",
+      "package": "main",
+      "canvas": [
+        768,
+        768
+      ],
+      "compress": "ASTC 8x8",
+      "kb": 147,
+      "maxWidth": 768,
+      "maxHeight": 768,
+      "padding": 2,
+      "extrude": 1,
+      "rotate": false
+    },
+    "A4": {
+      "name": "A4_battle_hud",
+      "dir": "p1/ui/A4_battle_hud",
+      "package": "p1",
+      "canvas": [
+        512,
+        512
+      ],
+      "compress": "ASTC 8x8",
+      "kb": 64,
+      "maxWidth": 512,
+      "maxHeight": 512,
+      "padding": 2,
+      "extrude": 1,
+      "rotate": false
+    },
+    "A5": {
+      "name": "A5_map_shop",
+      "dir": "p2/ui/A5_map_shop",
+      "package": "p2",
+      "canvas": [
+        1024,
+        1024
+      ],
+      "compress": "ASTC 8x8",
+      "kb": 256,
+      "maxWidth": 1024,
+      "maxHeight": 1024,
+      "padding": 2,
+      "extrude": 1,
+      "rotate": false
+    },
+    "A6": {
+      "name": "A6_result_dialog",
+      "dir": "p2/ui/A6_result_dialog",
+      "package": "p2",
+      "canvas": [
+        1024,
+        1024
+      ],
+      "compress": "ASTC 8x8",
+      "kb": 256,
+      "maxWidth": 1024,
+      "maxHeight": 1024,
+      "padding": 2,
+      "extrude": 1,
+      "rotate": false
+    }
+  },
+  "packages": [
+    {
+      "id": "main",
+      "name": "主包（main）",
+      "bundle": null,
+      "dir": "main",
+      "kind": "main",
+      "budgetKB": 1152,
+      "actualKB": 1132,
+      "loadAt": "启动即载",
+      "note": "原预算 1044KB + 预留划拨 108KB = 1152KB；只放首屏、通用控件、卡框与 HUD：A1/A2/A3 + 首屏散图 + 12 张小图标"
+    },
+    {
+      "id": "p1",
+      "name": "分包一（art-p1）",
+      "bundle": "art-p1",
+      "dir": "p1",
+      "kind": "subpackage",
+      "budgetKB": 2662,
+      "actualKB": 2616,
+      "loadAt": "第 0 节点预载",
+      "note": "起始 8 张 + 常规 14 张卡面 + A4 战斗 HUD；与起始三选一并下载"
+    },
+    {
+      "id": "p2",
+      "name": "分包二（art-p2）",
+      "bundle": "art-p2",
+      "dir": "p2",
+      "kind": "subpackage",
+      "budgetKB": 3655,
+      "actualKB": 3655,
+      "loadAt": "进第 4 节点前预载",
+      "note": "特殊 10 张卡面 + 普通敌 8 张 + A5/A6 图集 + 地图与篝火大图"
+    },
+    {
+      "id": "remote",
+      "name": "远程包（art-remote）",
+      "bundle": "art-remote",
+      "dir": "remote",
+      "kind": "remote",
+      "budgetKB": 1856,
+      "actualKB": 1856,
+      "loadAt": "第 8 / 12 节点前按需拉取",
+      "note": "精英 3 张 + 首领 1 张立绘；需已备案 CDN 域名，版本号随发版更新"
+    }
+  ],
+  "assets": [
+    {
+      "id": "S1",
+      "kind": "card",
+      "file": "card_s1.png",
+      "pkg": "p1",
+      "dir": "p1/card/start",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P1 分包一",
+      "desc": "刀"
+    },
+    {
+      "id": "S2",
+      "kind": "card",
+      "file": "card_s2.png",
+      "pkg": "p1",
+      "dir": "p1/card/start",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P1 分包一",
+      "desc": "刀"
+    },
+    {
+      "id": "S3",
+      "kind": "card",
+      "file": "card_s3.png",
+      "pkg": "p1",
+      "dir": "p1/card/start",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P1 分包一",
+      "desc": "刀"
+    },
+    {
+      "id": "S4",
+      "kind": "card",
+      "file": "card_s4.png",
+      "pkg": "p1",
+      "dir": "p1/card/start",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P1 分包一",
+      "desc": "盾"
+    },
+    {
+      "id": "S5",
+      "kind": "card",
+      "file": "card_s5.png",
+      "pkg": "p1",
+      "dir": "p1/card/start",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P1 分包一",
+      "desc": "盾"
+    },
+    {
+      "id": "S6",
+      "kind": "card",
+      "file": "card_s6.png",
+      "pkg": "p1",
+      "dir": "p1/card/start",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P1 分包一",
+      "desc": "盾"
+    },
+    {
+      "id": "S7",
+      "kind": "card",
+      "file": "card_s7.png",
+      "pkg": "p1",
+      "dir": "p1/card/start",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P1 分包一",
+      "desc": "重劈"
+    },
+    {
+      "id": "S8",
+      "kind": "card",
+      "file": "card_s8.png",
+      "pkg": "p1",
+      "dir": "p1/card/start",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P1 分包一",
+      "desc": "爆发"
+    },
+    {
+      "id": "R01",
+      "kind": "card",
+      "file": "card_r01.png",
+      "pkg": "p1",
+      "dir": "p1/card/normal",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P1 分包一",
+      "desc": "蓄势"
+    },
+    {
+      "id": "R02",
+      "kind": "card",
+      "file": "card_r02.png",
+      "pkg": "p1",
+      "dir": "p1/card/normal",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P1 分包一",
+      "desc": "反甲"
+    },
+    {
+      "id": "R03",
+      "kind": "card",
+      "file": "card_r03.png",
+      "pkg": "p1",
+      "dir": "p1/card/normal",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P1 分包一",
+      "desc": "双击"
+    },
+    {
+      "id": "R04",
+      "kind": "card",
+      "file": "card_r04.png",
+      "pkg": "p1",
+      "dir": "p1/card/normal",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P1 分包一",
+      "desc": "拆解"
+    },
+    {
+      "id": "R05",
+      "kind": "card",
+      "file": "card_r05.png",
+      "pkg": "p1",
+      "dir": "p1/card/normal",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P1 分包一",
+      "desc": "啄击"
+    },
+    {
+      "id": "R06",
+      "kind": "card",
+      "file": "card_r06.png",
+      "pkg": "p1",
+      "dir": "p1/card/normal",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P1 分包一",
+      "desc": "抽击"
+    },
+    {
+      "id": "R07",
+      "kind": "card",
+      "file": "card_r07.png",
+      "pkg": "p1",
+      "dir": "p1/card/normal",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P1 分包一",
+      "desc": "撕咬"
+    },
+    {
+      "id": "R08",
+      "kind": "card",
+      "file": "card_r08.png",
+      "pkg": "p1",
+      "dir": "p1/card/normal",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P1 分包一",
+      "desc": "焦躁"
+    },
+    {
+      "id": "R09",
+      "kind": "card",
+      "file": "card_r09.png",
+      "pkg": "p1",
+      "dir": "p1/card/normal",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P1 分包一",
+      "desc": "铁壁"
+    },
+    {
+      "id": "R10",
+      "kind": "card",
+      "file": "card_r10.png",
+      "pkg": "p1",
+      "dir": "p1/card/normal",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P1 分包一",
+      "desc": "滑步"
+    },
+    {
+      "id": "R11",
+      "kind": "card",
+      "file": "card_r11.png",
+      "pkg": "p1",
+      "dir": "p1/card/normal",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P1 分包一",
+      "desc": "双刃"
+    },
+    {
+      "id": "R12",
+      "kind": "card",
+      "file": "card_r12.png",
+      "pkg": "p1",
+      "dir": "p1/card/normal",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P1 分包一",
+      "desc": "稳住"
+    },
+    {
+      "id": "R13",
+      "kind": "card",
+      "file": "card_r13.png",
+      "pkg": "p1",
+      "dir": "p1/card/normal",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P1 分包一",
+      "desc": "计算"
+    },
+    {
+      "id": "R14",
+      "kind": "card",
+      "file": "card_r14.png",
+      "pkg": "p1",
+      "dir": "p1/card/normal",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P1 分包一",
+      "desc": "借力"
+    },
+    {
+      "id": "X01",
+      "kind": "card",
+      "file": "card_x01.png",
+      "pkg": "p2",
+      "dir": "p2/card/special",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P2 分包二",
+      "desc": "血盾"
+    },
+    {
+      "id": "X02",
+      "kind": "card",
+      "file": "card_x02.png",
+      "pkg": "p2",
+      "dir": "p2/card/special",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P2 分包二",
+      "desc": "扫击"
+    },
+    {
+      "id": "X03",
+      "kind": "card",
+      "file": "card_x03.png",
+      "pkg": "p2",
+      "dir": "p2/card/special",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P2 分包二",
+      "desc": "借还"
+    },
+    {
+      "id": "X04",
+      "kind": "card",
+      "file": "card_x04.png",
+      "pkg": "p2",
+      "dir": "p2/card/special",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P2 分包二",
+      "desc": "血契"
+    },
+    {
+      "id": "X05",
+      "kind": "card",
+      "file": "card_x05.png",
+      "pkg": "p2",
+      "dir": "p2/card/special",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P2 分包二",
+      "desc": "回响"
+    },
+    {
+      "id": "X06",
+      "kind": "card",
+      "file": "card_x06.png",
+      "pkg": "p2",
+      "dir": "p2/card/special",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P2 分包二",
+      "desc": "破晓"
+    },
+    {
+      "id": "X07",
+      "kind": "card",
+      "file": "card_x07.png",
+      "pkg": "p2",
+      "dir": "p2/card/special",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P2 分包二",
+      "desc": "应急"
+    },
+    {
+      "id": "X08",
+      "kind": "card",
+      "file": "card_x08.png",
+      "pkg": "p2",
+      "dir": "p2/card/special",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P2 分包二",
+      "desc": "大力"
+    },
+    {
+      "id": "X09",
+      "kind": "card",
+      "file": "card_x09.png",
+      "pkg": "p2",
+      "dir": "p2/card/special",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P2 分包二",
+      "desc": "陷阱"
+    },
+    {
+      "id": "X10",
+      "kind": "card",
+      "file": "card_x10.png",
+      "pkg": "p2",
+      "dir": "p2/card/special",
+      "atlas": null,
+      "size": [
+        512,
+        512
+      ],
+      "kb": 116,
+      "priority": "P2 分包二",
+      "desc": "狂血"
+    },
+    {
+      "id": "E01",
+      "kind": "enemy",
+      "file": "enm_01.png",
+      "pkg": "p2",
+      "dir": "p2/enemy/normal",
+      "atlas": null,
+      "size": [
+        1024,
+        1024
+      ],
+      "kb": 207,
+      "priority": "P2 分包二",
+      "desc": "锈刀逃兵"
+    },
+    {
+      "id": "E02",
+      "kind": "enemy",
+      "file": "enm_02.png",
+      "pkg": "p2",
+      "dir": "p2/enemy/normal",
+      "atlas": null,
+      "size": [
+        1024,
+        1024
+      ],
+      "kb": 207,
+      "priority": "P2 分包二",
+      "desc": "拾荒者"
+    },
+    {
+      "id": "E03",
+      "kind": "enemy",
+      "file": "enm_03.png",
+      "pkg": "p2",
+      "dir": "p2/enemy/normal",
+      "atlas": null,
+      "size": [
+        1024,
+        1024
+      ],
+      "kb": 207,
+      "priority": "P2 分包二",
+      "desc": "锁链犬"
+    },
+    {
+      "id": "E04",
+      "kind": "enemy",
+      "file": "enm_04.png",
+      "pkg": "p2",
+      "dir": "p2/enemy/normal",
+      "atlas": null,
+      "size": [
+        1024,
+        1024
+      ],
+      "kb": 207,
+      "priority": "P2 分包二",
+      "desc": "石头贩子"
+    },
+    {
+      "id": "E05",
+      "kind": "enemy",
+      "file": "enm_05.png",
+      "pkg": "p2",
+      "dir": "p2/enemy/normal",
+      "atlas": null,
+      "size": [
+        1024,
+        1024
+      ],
+      "kb": 207,
+      "priority": "P2 分包二",
+      "desc": "打铁匠"
+    },
+    {
+      "id": "E06",
+      "kind": "enemy",
+      "file": "enm_06.png",
+      "pkg": "p2",
+      "dir": "p2/enemy/normal",
+      "atlas": null,
+      "size": [
+        1024,
+        1024
+      ],
+      "kb": 207,
+      "priority": "P2 分包二",
+      "desc": "爆者"
+    },
+    {
+      "id": "E07",
+      "kind": "enemy",
+      "file": "enm_07.png",
+      "pkg": "remote",
+      "dir": "remote/enemy/elite",
+      "atlas": null,
+      "size": [
+        1024,
+        1024
+      ],
+      "kb": 464,
+      "priority": "P3 远程",
+      "desc": "看守长"
+    },
+    {
+      "id": "E08",
+      "kind": "enemy",
+      "file": "enm_08.png",
+      "pkg": "remote",
+      "dir": "remote/enemy/elite",
+      "atlas": null,
+      "size": [
+        1024,
+        1024
+      ],
+      "kb": 464,
+      "priority": "P3 远程",
+      "desc": "大石头"
+    },
+    {
+      "id": "E09",
+      "kind": "enemy",
+      "file": "enm_09.png",
+      "pkg": "remote",
+      "dir": "remote/enemy/elite",
+      "atlas": null,
+      "size": [
+        1024,
+        1024
+      ],
+      "kb": 464,
+      "priority": "P3 远程",
+      "desc": "铁面"
+    },
+    {
+      "id": "E10",
+      "kind": "enemy",
+      "file": "enm_10.png",
+      "pkg": "p2",
+      "dir": "p2/enemy/normal",
+      "atlas": null,
+      "size": [
+        1024,
+        1024
+      ],
+      "kb": 207,
+      "priority": "P2 分包二",
+      "desc": "磷火"
+    },
+    {
+      "id": "E11",
+      "kind": "enemy",
+      "file": "enm_11.png",
+      "pkg": "p2",
+      "dir": "p2/enemy/normal",
+      "atlas": null,
+      "size": [
+        1024,
+        1024
+      ],
+      "kb": 207,
+      "priority": "P2 分包二",
+      "desc": "巡夜人"
+    },
+    {
+      "id": "E12",
+      "kind": "enemy",
+      "file": "enm_12.png",
+      "pkg": "remote",
+      "dir": "remote/enemy/elite",
+      "atlas": null,
+      "size": [
+        1024,
+        1024
+      ],
+      "kb": 464,
+      "priority": "P3 远程",
+      "desc": "深渊本体"
+    },
+    {
+      "id": "ui_panel_dialog_main_9s",
+      "kind": "ui",
+      "file": "ui_panel_dialog_main_9s.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        516,
+        368
+      ],
+      "nine": "44,44,48,40",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "主弹窗底板",
+      "note": "九宫格；兼作确认弹窗与帮助面板底（拉伸复用）；边框内留 24px 空白给文字"
+    },
+    {
+      "id": "ui_panel_inner_9s",
+      "kind": "ui",
+      "file": "ui_panel_inner_9s.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        442,
+        276
+      ],
+      "nine": "22,22,22,22",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "弹窗内嵌信息板",
+      "note": "比主弹窗底色深一档"
+    },
+    {
+      "id": "ui_panel_list_9s",
+      "kind": "ui",
+      "file": "ui_panel_list_9s.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        552,
+        368
+      ],
+      "nine": "18,18,18,18",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "列表 / 图鉴 / 卡组底",
+      "note": "可滚动内容容器；兼作手牌区底与战斗日志底（代码九宫格拉伸）"
+    },
+    {
+      "id": "ui_btn_primary_normal_9s",
+      "kind": "ui",
+      "file": "ui_btn_primary_normal_9s.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        294,
+        88
+      ],
+      "nine": "36,36,26,26",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "主按钮常态",
+      "note": "主色填充 + 内描边 2px；兼作结束回合按钮三态底（换文字并调色）"
+    },
+    {
+      "id": "ui_btn_primary_pressed_9s",
+      "kind": "ui",
+      "file": "ui_btn_primary_pressed_9s.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        294,
+        88
+      ],
+      "nine": "36,36,26,26",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "主按钮按下",
+      "note": "与常态同轮廓，整体压暗 12%、下沉 4px 观感"
+    },
+    {
+      "id": "ui_btn_primary_disabled_9s",
+      "kind": "ui",
+      "file": "ui_btn_primary_disabled_9s.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        294,
+        88
+      ],
+      "nine": "36,36,26,26",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "主按钮禁用",
+      "note": "去饱和至灰，不降低文字对比"
+    },
+    {
+      "id": "ui_btn_secondary_normal_9s",
+      "kind": "ui",
+      "file": "ui_btn_secondary_normal_9s.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        258,
+        80
+      ],
+      "nine": "34,34,22,22",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "次按钮常态",
+      "note": "描边式，填充透明度 60%"
+    },
+    {
+      "id": "ui_btn_secondary_pressed_9s",
+      "kind": "ui",
+      "file": "ui_btn_secondary_pressed_9s.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        258,
+        80
+      ],
+      "nine": "34,34,22,22",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "次按钮按下",
+      "note": "同轮廓压暗"
+    },
+    {
+      "id": "ui_btn_icon_9s",
+      "kind": "ui",
+      "file": "ui_btn_icon_9s.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        88,
+        88
+      ],
+      "nine": "28,28,28,28",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "图标按钮底",
+      "note": "圆形 / 圆角矩形二选一，全局统一"
+    },
+    {
+      "id": "ui_btn_close",
+      "kind": "ui",
+      "file": "ui_btn_close.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        66,
+        66
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "关闭按钮",
+      "note": "触控热区实际放大到 88×88"
+    },
+    {
+      "id": "ui_bar_bg_9s",
+      "kind": "ui",
+      "file": "ui_bar_bg_9s.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        368,
+        34
+      ],
+      "nine": "16,16,16,16",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "条底（进度 / 血条通用）",
+      "note": "带内阴影"
+    },
+    {
+      "id": "ui_bar_fill_9s",
+      "kind": "ui",
+      "file": "ui_bar_fill_9s.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        350,
+        26
+      ],
+      "nine": "12,12,12,12",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "条填充",
+      "note": "纯色 + 顶部高光，靠代码着色，不做多色版本"
+    },
+    {
+      "id": "ui_bar_seg_frame_9s",
+      "kind": "ui",
+      "file": "ui_bar_seg_frame_9s.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        368,
+        34
+      ],
+      "nine": "16,16,16,16",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "分段条框（护甲 / 多段血）",
+      "note": "分段刻度由代码画，不烘进图"
+    },
+    {
+      "id": "ui_toggle_on",
+      "kind": "ui",
+      "file": "ui_toggle_on.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        88,
+        48
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "开关-开",
+      "note": ""
+    },
+    {
+      "id": "ui_toggle_off",
+      "kind": "ui",
+      "file": "ui_toggle_off.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        88,
+        48
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "开关-关",
+      "note": ""
+    },
+    {
+      "id": "ui_slider_track",
+      "kind": "ui",
+      "file": "ui_slider_track.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        294,
+        12
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "滑轨",
+      "note": ""
+    },
+    {
+      "id": "ui_slider_thumb",
+      "kind": "ui",
+      "file": "ui_slider_thumb.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        40,
+        40
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "滑块",
+      "note": "滑块热区 56×56"
+    },
+    {
+      "id": "ui_checkbox_on",
+      "kind": "ui",
+      "file": "ui_checkbox_on.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        52,
+        52
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "复选框-选中",
+      "note": ""
+    },
+    {
+      "id": "ui_checkbox_off",
+      "kind": "ui",
+      "file": "ui_checkbox_off.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        52,
+        52
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "复选框-未选",
+      "note": ""
+    },
+    {
+      "id": "ui_toast_bg_9s",
+      "kind": "ui",
+      "file": "ui_toast_bg_9s.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        478,
+        80
+      ],
+      "nine": "30,30,30,30",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "Toast 底",
+      "note": "单行 20 字以内"
+    },
+    {
+      "id": "ui_tooltip_bg_9s",
+      "kind": "ui",
+      "file": "ui_tooltip_bg_9s.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        350,
+        128
+      ],
+      "nine": "24,24,24,24",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "说明气泡底",
+      "note": "指向小三角由代码绘制"
+    },
+    {
+      "id": "ui_divider_h",
+      "kind": "ui",
+      "file": "ui_divider_h.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        294,
+        6
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P2",
+      "desc": "横向分隔线",
+      "note": ""
+    },
+    {
+      "id": "ui_corner_deco",
+      "kind": "ui",
+      "file": "ui_corner_deco.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        88,
+        88
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P2",
+      "desc": "角落纹饰",
+      "note": "旋转 90° 复用四角，只出 1 张"
+    },
+    {
+      "id": "ui_glow_radial",
+      "kind": "ui",
+      "file": "ui_glow_radial.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        176,
+        176
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "柔光遮罩",
+      "note": "径向渐变，用于按钮与稀有度衬底"
+    },
+    {
+      "id": "ui_arrow_right",
+      "kind": "ui",
+      "file": "ui_arrow_right.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        58,
+        58
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P2",
+      "desc": "前进箭头",
+      "note": ""
+    },
+    {
+      "id": "ui_icon_lock",
+      "kind": "ui",
+      "file": "ui_icon_lock.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        52,
+        52
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "未解锁锁标",
+      "note": ""
+    },
+    {
+      "id": "ui_icon_ad_badge",
+      "kind": "ui",
+      "file": "ui_icon_ad_badge.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        80,
+        36
+      ],
+      "nine": "—",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "激励视频角标",
+      "note": "必须明确标识广告，不可弱化或隐藏"
+    },
+    {
+      "id": "ui_tab_normal_9s",
+      "kind": "ui",
+      "file": "ui_tab_normal_9s.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        202,
+        66
+      ],
+      "nine": "22,22,18,18",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "页签常态",
+      "note": ""
+    },
+    {
+      "id": "ui_tab_selected_9s",
+      "kind": "ui",
+      "file": "ui_tab_selected_9s.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        202,
+        66
+      ],
+      "nine": "22,22,18,18",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "页签选中",
+      "note": "选中态用主色底 + 上亮线"
+    },
+    {
+      "id": "ui_scroll_track_9s",
+      "kind": "ui",
+      "file": "ui_scroll_track_9s.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        18,
+        220
+      ],
+      "nine": "10,10,10,10",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "滚动槽",
+      "note": ""
+    },
+    {
+      "id": "ui_scroll_thumb_9s",
+      "kind": "ui",
+      "file": "ui_scroll_thumb_9s.png",
+      "pkg": "main",
+      "dir": "main/ui/A1_ui_common",
+      "atlas": "A1_ui_common",
+      "size": [
+        30,
+        88
+      ],
+      "nine": "14,14,14,14",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "滚动条",
+      "note": ""
+    },
+    {
+      "id": "card_frame_start_9s",
+      "kind": "ui",
+      "file": "card_frame_start_9s.png",
+      "pkg": "main",
+      "dir": "main/ui/A2_card_frame",
+      "atlas": "A2_card_frame",
+      "size": [
+        246,
+        350
+      ],
+      "nine": "40,40,44,40",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "起始档卡框",
+      "note": "起始牌组 8 张共用"
+    },
+    {
+      "id": "card_frame_normal_9s",
+      "kind": "ui",
+      "file": "card_frame_normal_9s.png",
+      "pkg": "main",
+      "dir": "main/ui/A2_card_frame",
+      "atlas": "A2_card_frame",
+      "size": [
+        246,
+        350
+      ],
+      "nine": "40,40,44,40",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "常规档卡框",
+      "note": "R 系列 14 张"
+    },
+    {
+      "id": "card_frame_special_9s",
+      "kind": "ui",
+      "file": "card_frame_special_9s.png",
+      "pkg": "main",
+      "dir": "main/ui/A2_card_frame",
+      "atlas": "A2_card_frame",
+      "size": [
+        246,
+        350
+      ],
+      "nine": "40,40,44,40",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "特殊 / 史诗卡框",
+      "note": "X 系列 10 张；金色描边比常规粗 2px"
+    },
+    {
+      "id": "card_back_9s",
+      "kind": "ui",
+      "file": "card_back_9s.png",
+      "pkg": "main",
+      "dir": "main/ui/A2_card_frame",
+      "atlas": "A2_card_frame",
+      "size": [
+        246,
+        350
+      ],
+      "nine": "28,28,28,28",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "卡背",
+      "note": "抽牌堆 / 弃牌堆缩略也用它"
+    },
+    {
+      "id": "card_cost_gem_0",
+      "kind": "ui",
+      "file": "card_cost_gem_0.png",
+      "pkg": "main",
+      "dir": "main/ui/A2_card_frame",
+      "atlas": "A2_card_frame",
+      "size": [
+        68,
+        68
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "费用宝石 0",
+      "note": "0 费单独做，不与 1 费复用"
+    },
+    {
+      "id": "card_cost_gem_1",
+      "kind": "ui",
+      "file": "card_cost_gem_1.png",
+      "pkg": "main",
+      "dir": "main/ui/A2_card_frame",
+      "atlas": "A2_card_frame",
+      "size": [
+        68,
+        68
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "费用宝石 1",
+      "note": ""
+    },
+    {
+      "id": "card_cost_gem_2",
+      "kind": "ui",
+      "file": "card_cost_gem_2.png",
+      "pkg": "main",
+      "dir": "main/ui/A2_card_frame",
+      "atlas": "A2_card_frame",
+      "size": [
+        68,
+        68
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "费用宝石 2",
+      "note": ""
+    },
+    {
+      "id": "card_cost_gem_3",
+      "kind": "ui",
+      "file": "card_cost_gem_3.png",
+      "pkg": "main",
+      "dir": "main/ui/A2_card_frame",
+      "atlas": "A2_card_frame",
+      "size": [
+        68,
+        68
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "费用宝石 3",
+      "note": ""
+    },
+    {
+      "id": "card_cost_gem_na",
+      "kind": "ui",
+      "file": "card_cost_gem_na.png",
+      "pkg": "main",
+      "dir": "main/ui/A2_card_frame",
+      "atlas": "A2_card_frame",
+      "size": [
+        68,
+        68
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "费用宝石-不可支付",
+      "note": "灰化 + 红斜线，颜色之外必须有形状差异"
+    },
+    {
+      "id": "card_name_plate_9s",
+      "kind": "ui",
+      "file": "card_name_plate_9s.png",
+      "pkg": "main",
+      "dir": "main/ui/A2_card_frame",
+      "atlas": "A2_card_frame",
+      "size": [
+        140,
+        30
+      ],
+      "nine": "10,10,10,10",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "卡名底板",
+      "note": "文字由位图字体渲染"
+    },
+    {
+      "id": "icon_card_type_attack",
+      "kind": "ui",
+      "file": "icon_card_type_attack.png",
+      "pkg": "main",
+      "dir": "main/ui/A2_card_frame",
+      "atlas": "A2_card_frame",
+      "size": [
+        44,
+        44
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "攻击类型图标",
+      "note": "剑形，与技能图标形状差异要大"
+    },
+    {
+      "id": "icon_card_type_skill",
+      "kind": "ui",
+      "file": "icon_card_type_skill.png",
+      "pkg": "main",
+      "dir": "main/ui/A2_card_frame",
+      "atlas": "A2_card_frame",
+      "size": [
+        44,
+        44
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "技能类型图标",
+      "note": ""
+    },
+    {
+      "id": "card_badge_upgraded",
+      "kind": "ui",
+      "file": "card_badge_upgraded.png",
+      "pkg": "main",
+      "dir": "main/ui/A2_card_frame",
+      "atlas": "A2_card_frame",
+      "size": [
+        50,
+        50
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "强化角标",
+      "note": ""
+    },
+    {
+      "id": "card_glow_normal",
+      "kind": "ui",
+      "file": "card_glow_normal.png",
+      "pkg": "main",
+      "dir": "main/ui/A2_card_frame",
+      "atlas": "A2_card_frame",
+      "size": [
+        268,
+        378
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "稀有度衬底光（灰度）",
+      "note": "灰度一张，代码按稀有度与选中态着色，兼作选中态外发光；原 card_glow_special 合并于此"
+    },
+    {
+      "id": "card_face_mask",
+      "kind": "ui",
+      "file": "card_face_mask.png",
+      "pkg": "main",
+      "dir": "main/ui/A2_card_frame",
+      "atlas": "A2_card_frame",
+      "size": [
+        246,
+        350
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "卡面圆角遮罩",
+      "note": "圆角半径 44；兼作翻牌遮罩（横轴缩放实现翻牌，不逐帧出图）"
+    },
+    {
+      "id": "card_select_outline",
+      "kind": "ui",
+      "file": "card_select_outline.png",
+      "pkg": "main",
+      "dir": "main/ui/A2_card_frame",
+      "atlas": "A2_card_frame",
+      "size": [
+        252,
+        356
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "手牌选中框",
+      "note": "外扩 4px，不遮卡框"
+    },
+    {
+      "id": "card_tooltip_plate_9s",
+      "kind": "ui",
+      "file": "card_tooltip_plate_9s.png",
+      "pkg": "main",
+      "dir": "main/ui/A2_card_frame",
+      "atlas": "A2_card_frame",
+      "size": [
+        294,
+        182
+      ],
+      "nine": "16,16,16,16",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "卡牌详细说明底板",
+      "note": "长按查看时使用"
+    },
+    {
+      "id": "icon_deck_pile",
+      "kind": "ui",
+      "file": "icon_deck_pile.png",
+      "pkg": "main",
+      "dir": "main/ui/A2_card_frame",
+      "atlas": "A2_card_frame",
+      "size": [
+        44,
+        44
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "牌堆图标（卡背缩略）",
+      "note": "可与 card_back 共用源文件，导出独立尺寸"
+    },
+    {
+      "id": "bg_title",
+      "kind": "ui",
+      "file": "bg_title.png",
+      "pkg": "main",
+      "dir": "main/bg",
+      "atlas": null,
+      "size": [
+        750,
+        1334
+      ],
+      "nine": "—",
+      "format": "PNG·不透明",
+      "kb": 250,
+      "priority": "P0",
+      "desc": "首屏主背景（含氛围光）",
+      "note": "尺寸超图集画布，单列为散图；中心区域留暗以便叠字"
+    },
+    {
+      "id": "title_logo",
+      "kind": "ui",
+      "file": "title_logo.png",
+      "pkg": "main",
+      "dir": "main/ui/A3_title",
+      "atlas": "A3_title",
+      "size": [
+        600,
+        200
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "游戏标题字标",
+      "note": "图形字标，不依赖系统字体"
+    },
+    {
+      "id": "btn_start_main",
+      "kind": "ui",
+      "file": "btn_start_main.png",
+      "pkg": "main",
+      "dir": "main/ui/A3_title",
+      "atlas": "A3_title",
+      "size": [
+        480,
+        160
+      ],
+      "nine": "—",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "开始 / 继续按钮大图",
+      "note": "常态 + 按下由代码调色，不单独出图"
+    },
+    {
+      "id": "btn_icon_settings",
+      "kind": "ui",
+      "file": "btn_icon_settings.png",
+      "pkg": "main",
+      "dir": "main/ui/A3_title",
+      "atlas": "A3_title",
+      "size": [
+        96,
+        96
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "设置入口",
+      "note": ""
+    },
+    {
+      "id": "btn_icon_codex",
+      "kind": "ui",
+      "file": "btn_icon_codex.png",
+      "pkg": "main",
+      "dir": "main/ui/A3_title",
+      "atlas": "A3_title",
+      "size": [
+        96,
+        96
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "图鉴入口",
+      "note": ""
+    },
+    {
+      "id": "btn_icon_rank",
+      "kind": "ui",
+      "file": "btn_icon_rank.png",
+      "pkg": "main",
+      "dir": "main/ui/A3_title",
+      "atlas": "A3_title",
+      "size": [
+        96,
+        96
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "排行榜入口",
+      "note": ""
+    },
+    {
+      "id": "btn_icon_share",
+      "kind": "ui",
+      "file": "btn_icon_share.png",
+      "pkg": "main",
+      "dir": "main/ui/A3_title",
+      "atlas": "A3_title",
+      "size": [
+        96,
+        96
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "分享入口",
+      "note": ""
+    },
+    {
+      "id": "load_bar_frame_9s",
+      "kind": "ui",
+      "file": "load_bar_frame_9s.png",
+      "pkg": "main",
+      "dir": "main/ui/A3_title",
+      "atlas": "A3_title",
+      "size": [
+        600,
+        32
+      ],
+      "nine": "16,16,16,16",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "加载条框",
+      "note": "首屏必须出现，避免白屏观感"
+    },
+    {
+      "id": "load_bar_fill_9s",
+      "kind": "ui",
+      "file": "load_bar_fill_9s.png",
+      "pkg": "main",
+      "dir": "main/ui/A3_title",
+      "atlas": "A3_title",
+      "size": [
+        580,
+        20
+      ],
+      "nine": "10,10,10,10",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "加载条填充",
+      "note": ""
+    },
+    {
+      "id": "ver_plate",
+      "kind": "ui",
+      "file": "ver_plate.png",
+      "pkg": "main",
+      "dir": "main/ui/A3_title",
+      "atlas": "A3_title",
+      "size": [
+        320,
+        40
+      ],
+      "nine": "—",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "版本号 / 备案号底",
+      "note": "承载版号与备案信息，必须可读"
+    },
+    {
+      "id": "hud_player_hp_frame_9s",
+      "kind": "ui",
+      "file": "hud_player_hp_frame_9s.png",
+      "pkg": "p1",
+      "dir": "p1/ui/A4_battle_hud",
+      "atlas": "A4_battle_hud",
+      "size": [
+        480,
+        64
+      ],
+      "nine": "20,20,20,20",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "玩家血条框",
+      "note": ""
+    },
+    {
+      "id": "hud_player_hp_fill_9s",
+      "kind": "ui",
+      "file": "hud_player_hp_fill_9s.png",
+      "pkg": "p1",
+      "dir": "p1/ui/A4_battle_hud",
+      "atlas": "A4_battle_hud",
+      "size": [
+        460,
+        40
+      ],
+      "nine": "14,14,14,14",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "玩家血条填充",
+      "note": "按血量百分比裁切"
+    },
+    {
+      "id": "hud_player_armor_icon",
+      "kind": "ui",
+      "file": "hud_player_armor_icon.png",
+      "pkg": "p1",
+      "dir": "p1/ui/A4_battle_hud",
+      "atlas": "A4_battle_hud",
+      "size": [
+        72,
+        72
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "护甲盾图标",
+      "note": "盾形，必须与生命图标明显区分"
+    },
+    {
+      "id": "hud_player_armor_plate_9s",
+      "kind": "ui",
+      "file": "hud_player_armor_plate_9s.png",
+      "pkg": "p1",
+      "dir": "p1/ui/A4_battle_hud",
+      "atlas": "A4_battle_hud",
+      "size": [
+        120,
+        56
+      ],
+      "nine": "16,16,16,16",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "护甲数值底",
+      "note": ""
+    },
+    {
+      "id": "hud_energy_orb_bg",
+      "kind": "ui",
+      "file": "hud_energy_orb_bg.png",
+      "pkg": "p1",
+      "dir": "p1/ui/A4_battle_hud",
+      "atlas": "A4_battle_hud",
+      "size": [
+        128,
+        128
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "能量球底（空）",
+      "note": ""
+    },
+    {
+      "id": "hud_energy_orb_fill",
+      "kind": "ui",
+      "file": "hud_energy_orb_fill.png",
+      "pkg": "p1",
+      "dir": "p1/ui/A4_battle_hud",
+      "atlas": "A4_battle_hud",
+      "size": [
+        120,
+        120
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "能量球填充",
+      "note": "按当前能量做径向裁切"
+    },
+    {
+      "id": "hud_energy_orb_full",
+      "kind": "ui",
+      "file": "hud_energy_orb_full.png",
+      "pkg": "p1",
+      "dir": "p1/ui/A4_battle_hud",
+      "atlas": "A4_battle_hud",
+      "size": [
+        160,
+        160
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "能量球满能量发光",
+      "note": "满 3 点时叠加，不替换底图"
+    },
+    {
+      "id": "hud_energy_pip_empty",
+      "kind": "ui",
+      "file": "hud_energy_pip_empty.png",
+      "pkg": "p1",
+      "dir": "p1/ui/A4_battle_hud",
+      "atlas": "A4_battle_hud",
+      "size": [
+        32,
+        32
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "能量点（空）",
+      "note": "小屏兜底方案，与球二选一"
+    },
+    {
+      "id": "hud_energy_pip_full",
+      "kind": "ui",
+      "file": "hud_energy_pip_full.png",
+      "pkg": "p1",
+      "dir": "p1/ui/A4_battle_hud",
+      "atlas": "A4_battle_hud",
+      "size": [
+        32,
+        32
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "能量点（满）",
+      "note": ""
+    },
+    {
+      "id": "hud_pile_draw",
+      "kind": "ui",
+      "file": "hud_pile_draw.png",
+      "pkg": "p1",
+      "dir": "p1/ui/A4_battle_hud",
+      "atlas": "A4_battle_hud",
+      "size": [
+        96,
+        96
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "抽牌堆",
+      "note": "与弃牌堆形状必须不同（正 / 反）"
+    },
+    {
+      "id": "hud_pile_discard",
+      "kind": "ui",
+      "file": "hud_pile_discard.png",
+      "pkg": "p1",
+      "dir": "p1/ui/A4_battle_hud",
+      "atlas": "A4_battle_hud",
+      "size": [
+        96,
+        96
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "弃牌堆",
+      "note": ""
+    },
+    {
+      "id": "hud_pile_count_plate_9s",
+      "kind": "ui",
+      "file": "hud_pile_count_plate_9s.png",
+      "pkg": "p1",
+      "dir": "p1/ui/A4_battle_hud",
+      "atlas": "A4_battle_hud",
+      "size": [
+        64,
+        40
+      ],
+      "nine": "12,12,12,12",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "牌堆数字底",
+      "note": ""
+    },
+    {
+      "id": "hud_intent_attack",
+      "kind": "ui",
+      "file": "hud_intent_attack.png",
+      "pkg": "p1",
+      "dir": "p1/ui/A4_battle_hud",
+      "atlas": "A4_battle_hud",
+      "size": [
+        72,
+        72
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "攻击意图",
+      "note": "剑形，与玩家攻击类型图标同族"
+    },
+    {
+      "id": "hud_intent_defend",
+      "kind": "ui",
+      "file": "hud_intent_defend.png",
+      "pkg": "p1",
+      "dir": "p1/ui/A4_battle_hud",
+      "atlas": "A4_battle_hud",
+      "size": [
+        72,
+        72
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "防御意图",
+      "note": ""
+    },
+    {
+      "id": "hud_intent_buff",
+      "kind": "ui",
+      "file": "hud_intent_buff.png",
+      "pkg": "p1",
+      "dir": "p1/ui/A4_battle_hud",
+      "atlas": "A4_battle_hud",
+      "size": [
+        72,
+        72
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "强化 / 蓄力意图",
+      "note": ""
+    },
+    {
+      "id": "hud_intent_debuff",
+      "kind": "ui",
+      "file": "hud_intent_debuff.png",
+      "pkg": "p1",
+      "dir": "p1/ui/A4_battle_hud",
+      "atlas": "A4_battle_hud",
+      "size": [
+        72,
+        72
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "施加负面意图",
+      "note": ""
+    },
+    {
+      "id": "hud_intent_stun",
+      "kind": "ui",
+      "file": "hud_intent_stun.png",
+      "pkg": "p1",
+      "dir": "p1/ui/A4_battle_hud",
+      "atlas": "A4_battle_hud",
+      "size": [
+        72,
+        72
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "击晕意图",
+      "note": ""
+    },
+    {
+      "id": "hud_intent_unknown",
+      "kind": "ui",
+      "file": "hud_intent_unknown.png",
+      "pkg": "p1",
+      "dir": "p1/ui/A4_battle_hud",
+      "atlas": "A4_battle_hud",
+      "size": [
+        72,
+        72
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "未知意图",
+      "note": "问号形，爆者波动伤害时使用"
+    },
+    {
+      "id": "hud_status_bar_9s",
+      "kind": "ui",
+      "file": "hud_status_bar_9s.png",
+      "pkg": "p1",
+      "dir": "p1/ui/A4_battle_hud",
+      "atlas": "A4_battle_hud",
+      "size": [
+        360,
+        40
+      ],
+      "nine": "14,14,14,14",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "状态栏底",
+      "note": "承载力量 / 重伤等状态图标"
+    },
+    {
+      "id": "hud_target_arrow",
+      "kind": "ui",
+      "file": "hud_target_arrow.png",
+      "pkg": "p1",
+      "dir": "p1/ui/A4_battle_hud",
+      "atlas": "A4_battle_hud",
+      "size": [
+        48,
+        160
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P2",
+      "desc": "指向箭头 / 目标提示",
+      "note": "单目标与多目标选择时指向敌人"
+    },
+    {
+      "id": "map_node_battle",
+      "kind": "ui",
+      "file": "map_node_battle.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A5_map_shop",
+      "atlas": "A5_map_shop",
+      "size": [
+        96,
+        96
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "战斗节点",
+      "note": "剪影形，不靠颜色区分"
+    },
+    {
+      "id": "map_node_elite",
+      "kind": "ui",
+      "file": "map_node_elite.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A5_map_shop",
+      "atlas": "A5_map_shop",
+      "size": [
+        96,
+        96
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "精英节点",
+      "note": "比普通节点多外圈"
+    },
+    {
+      "id": "map_node_shop",
+      "kind": "ui",
+      "file": "map_node_shop.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A5_map_shop",
+      "atlas": "A5_map_shop",
+      "size": [
+        96,
+        96
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "商店节点",
+      "note": ""
+    },
+    {
+      "id": "map_node_camp",
+      "kind": "ui",
+      "file": "map_node_camp.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A5_map_shop",
+      "atlas": "A5_map_shop",
+      "size": [
+        96,
+        96
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "篝火节点",
+      "note": ""
+    },
+    {
+      "id": "map_node_chest",
+      "kind": "ui",
+      "file": "map_node_chest.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A5_map_shop",
+      "atlas": "A5_map_shop",
+      "size": [
+        96,
+        96
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "宝箱节点",
+      "note": ""
+    },
+    {
+      "id": "map_node_boss",
+      "kind": "ui",
+      "file": "map_node_boss.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A5_map_shop",
+      "atlas": "A5_map_shop",
+      "size": [
+        128,
+        128
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "首领节点",
+      "note": "唯一放大节点，尺寸差即威胁提示"
+    },
+    {
+      "id": "map_node_unknown",
+      "kind": "ui",
+      "file": "map_node_unknown.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A5_map_shop",
+      "atlas": "A5_map_shop",
+      "size": [
+        96,
+        96
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "未知节点",
+      "note": ""
+    },
+    {
+      "id": "map_node_ring_9s",
+      "kind": "ui",
+      "file": "map_node_ring_9s.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A5_map_shop",
+      "atlas": "A5_map_shop",
+      "size": [
+        144,
+        144
+      ],
+      "nine": "48,48,48,48",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "节点选中底环",
+      "note": ""
+    },
+    {
+      "id": "map_path_line",
+      "kind": "ui",
+      "file": "map_path_line.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A5_map_shop",
+      "atlas": "A5_map_shop",
+      "size": [
+        32,
+        128
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "路径连线",
+      "note": "可平铺 / 拉伸，路径走向由代码算"
+    },
+    {
+      "id": "map_path_dot",
+      "kind": "ui",
+      "file": "map_path_dot.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A5_map_shop",
+      "atlas": "A5_map_shop",
+      "size": [
+        24,
+        24
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "路径端点",
+      "note": ""
+    },
+    {
+      "id": "map_player_marker",
+      "kind": "ui",
+      "file": "map_player_marker.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A5_map_shop",
+      "atlas": "A5_map_shop",
+      "size": [
+        96,
+        96
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "当前位置标记",
+      "note": "需有持续呼吸动画的锚点"
+    },
+    {
+      "id": "map_fog_9s",
+      "kind": "ui",
+      "file": "map_fog_9s.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A5_map_shop",
+      "atlas": "A5_map_shop",
+      "size": [
+        256,
+        256
+      ],
+      "nine": "64,64,64,64",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P2",
+      "desc": "迷雾遮罩",
+      "note": "未探索区域的暗化层"
+    },
+    {
+      "id": "map_bg",
+      "kind": "ui",
+      "file": "map_bg.png",
+      "pkg": "p2",
+      "dir": "p2/bg",
+      "atlas": null,
+      "size": [
+        750,
+        1334
+      ],
+      "nine": "—",
+      "format": "PNG·不透明",
+      "kb": 250,
+      "priority": "P1",
+      "desc": "地图背景全图",
+      "note": "尺寸超图集画布，单列为散图，与首屏背景同风格"
+    },
+    {
+      "id": "shop_slot_card_9s",
+      "kind": "ui",
+      "file": "shop_slot_card_9s.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A5_map_shop",
+      "atlas": "A5_map_shop",
+      "size": [
+        220,
+        300
+      ],
+      "nine": "24,24,24,24",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "货位卡槽",
+      "note": "五个货位等尺寸，不按价位改大小"
+    },
+    {
+      "id": "shop_price_plate_9s",
+      "kind": "ui",
+      "file": "shop_price_plate_9s.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A5_map_shop",
+      "atlas": "A5_map_shop",
+      "size": [
+        120,
+        48
+      ],
+      "nine": "14,14,14,14",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "价格牌",
+      "note": ""
+    },
+    {
+      "id": "shop_btn_buy_main",
+      "kind": "ui",
+      "file": "shop_btn_buy_main.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A5_map_shop",
+      "atlas": "A5_map_shop",
+      "size": [
+        320,
+        96
+      ],
+      "nine": "—",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "购买按钮",
+      "note": "与 A1 主按钮同轮廓，仅色相区分"
+    },
+    {
+      "id": "shop_btn_refresh",
+      "kind": "ui",
+      "file": "shop_btn_refresh.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A5_map_shop",
+      "atlas": "A5_map_shop",
+      "size": [
+        200,
+        72
+      ],
+      "nine": "—",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "刷新按钮",
+      "note": ""
+    },
+    {
+      "id": "shop_gold_icon",
+      "kind": "ui",
+      "file": "shop_gold_icon.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A5_map_shop",
+      "atlas": "A5_map_shop",
+      "size": [
+        48,
+        48
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "金币图标",
+      "note": "资源图标全局统一，不与奖励图标混用"
+    },
+    {
+      "id": "shop_soldout_stamp",
+      "kind": "ui",
+      "file": "shop_soldout_stamp.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A5_map_shop",
+      "atlas": "A5_map_shop",
+      "size": [
+        160,
+        80
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "售罄印章",
+      "note": ""
+    },
+    {
+      "id": "shop_discount_badge",
+      "kind": "ui",
+      "file": "shop_discount_badge.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A5_map_shop",
+      "atlas": "A5_map_shop",
+      "size": [
+        72,
+        72
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P2",
+      "desc": "折扣角标",
+      "note": ""
+    },
+    {
+      "id": "camp_fire_bg",
+      "kind": "ui",
+      "file": "camp_fire_bg.png",
+      "pkg": "p2",
+      "dir": "p2/bg",
+      "atlas": null,
+      "size": [
+        640,
+        480
+      ],
+      "nine": "—",
+      "format": "PNG·不透明",
+      "kb": 77,
+      "priority": "P1",
+      "desc": "篝火场景底",
+      "note": "尺寸超图集画布，单列为散图"
+    },
+    {
+      "id": "camp_opt_rest",
+      "kind": "ui",
+      "file": "camp_opt_rest.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A5_map_shop",
+      "atlas": "A5_map_shop",
+      "size": [
+        128,
+        128
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "休息选项图标",
+      "note": ""
+    },
+    {
+      "id": "camp_opt_upgrade",
+      "kind": "ui",
+      "file": "camp_opt_upgrade.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A5_map_shop",
+      "atlas": "A5_map_shop",
+      "size": [
+        128,
+        128
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "强化选项图标",
+      "note": ""
+    },
+    {
+      "id": "camp_opt_remove",
+      "kind": "ui",
+      "file": "camp_opt_remove.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A5_map_shop",
+      "atlas": "A5_map_shop",
+      "size": [
+        128,
+        128
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "移除选项图标",
+      "note": ""
+    },
+    {
+      "id": "chest_open",
+      "kind": "ui",
+      "file": "chest_open.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A5_map_shop",
+      "atlas": "A5_map_shop",
+      "size": [
+        192,
+        160
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "宝箱开启态",
+      "note": "闭合态用代码缩放，不单独出图"
+    },
+    {
+      "id": "reward_panel_9s",
+      "kind": "ui",
+      "file": "reward_panel_9s.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A5_map_shop",
+      "atlas": "A5_map_shop",
+      "size": [
+        640,
+        420
+      ],
+      "nine": "44,44,44,44",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "三选一面板",
+      "note": ""
+    },
+    {
+      "id": "reward_skip_btn",
+      "kind": "ui",
+      "file": "reward_skip_btn.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A5_map_shop",
+      "atlas": "A5_map_shop",
+      "size": [
+        200,
+        80
+      ],
+      "nine": "—",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "跳过按钮",
+      "note": "纯 IAA 下不可弱化，必须一键可跳过"
+    },
+    {
+      "id": "reward_pick_glow",
+      "kind": "ui",
+      "file": "reward_pick_glow.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A5_map_shop",
+      "atlas": "A5_map_shop",
+      "size": [
+        400,
+        560
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "选中光效",
+      "note": ""
+    },
+    {
+      "id": "res_title_win",
+      "kind": "ui",
+      "file": "res_title_win.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A6_result_dialog",
+      "atlas": "A6_result_dialog",
+      "size": [
+        640,
+        240
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "胜利标题图",
+      "note": "图形字，不依赖字体"
+    },
+    {
+      "id": "res_title_lose",
+      "kind": "ui",
+      "file": "res_title_lose.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A6_result_dialog",
+      "atlas": "A6_result_dialog",
+      "size": [
+        640,
+        240
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "失败标题图",
+      "note": ""
+    },
+    {
+      "id": "res_panel_9s",
+      "kind": "ui",
+      "file": "res_panel_9s.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A6_result_dialog",
+      "atlas": "A6_result_dialog",
+      "size": [
+        640,
+        480
+      ],
+      "nine": "44,44,44,44",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "结算面板",
+      "note": ""
+    },
+    {
+      "id": "res_stat_row_9s",
+      "kind": "ui",
+      "file": "res_stat_row_9s.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A6_result_dialog",
+      "atlas": "A6_result_dialog",
+      "size": [
+        560,
+        56
+      ],
+      "nine": "12,12,12,12",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "统计行底",
+      "note": ""
+    },
+    {
+      "id": "res_btn_again",
+      "kind": "ui",
+      "file": "res_btn_again.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A6_result_dialog",
+      "atlas": "A6_result_dialog",
+      "size": [
+        320,
+        96
+      ],
+      "nine": "—",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "再来一局",
+      "note": "结算后主要出口，层级最高"
+    },
+    {
+      "id": "res_btn_share",
+      "kind": "ui",
+      "file": "res_btn_share.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A6_result_dialog",
+      "atlas": "A6_result_dialog",
+      "size": [
+        280,
+        88
+      ],
+      "nine": "—",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "分享成绩",
+      "note": ""
+    },
+    {
+      "id": "res_ad_double",
+      "kind": "ui",
+      "file": "res_ad_double.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A6_result_dialog",
+      "atlas": "A6_result_dialog",
+      "size": [
+        360,
+        96
+      ],
+      "nine": "—",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "双倍奖励按钮（激励视频）",
+      "note": "必须带广告角标，且与普通按钮视觉可分"
+    },
+    {
+      "id": "res_ad_badge",
+      "kind": "ui",
+      "file": "res_ad_badge.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A6_result_dialog",
+      "atlas": "A6_result_dialog",
+      "size": [
+        88,
+        40
+      ],
+      "nine": "—",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "广告角标（大）",
+      "note": "与 A1 同图可复用源文件"
+    },
+    {
+      "id": "res_star",
+      "kind": "ui",
+      "file": "res_star.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A6_result_dialog",
+      "atlas": "A6_result_dialog",
+      "size": [
+        72,
+        72
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "评价星",
+      "note": ""
+    },
+    {
+      "id": "res_badge",
+      "kind": "ui",
+      "file": "res_badge.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A6_result_dialog",
+      "atlas": "A6_result_dialog",
+      "size": [
+        96,
+        96
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P2",
+      "desc": "成就徽章",
+      "note": ""
+    },
+    {
+      "id": "res_newbest",
+      "kind": "ui",
+      "file": "res_newbest.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A6_result_dialog",
+      "atlas": "A6_result_dialog",
+      "size": [
+        240,
+        96
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P2",
+      "desc": "新纪录标",
+      "note": ""
+    },
+    {
+      "id": "dl_countdown_plate_9s",
+      "kind": "ui",
+      "file": "dl_countdown_plate_9s.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A6_result_dialog",
+      "atlas": "A6_result_dialog",
+      "size": [
+        160,
+        160
+      ],
+      "nine": "40,40,40,40",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "倒计时底盘",
+      "note": "广告加载倒计时用"
+    },
+    {
+      "id": "dl_ad_placeholder",
+      "kind": "ui",
+      "file": "dl_ad_placeholder.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A6_result_dialog",
+      "atlas": "A6_result_dialog",
+      "size": [
+        240,
+        80
+      ],
+      "nine": "—",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "广告位占位角标",
+      "note": "拉取失败 / 无库存时使用，文案「广告加载中」"
+    },
+    {
+      "id": "dl_reward_icon",
+      "kind": "ui",
+      "file": "dl_reward_icon.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A6_result_dialog",
+      "atlas": "A6_result_dialog",
+      "size": [
+        96,
+        96
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "奖励图标",
+      "note": ""
+    },
+    {
+      "id": "dl_fail_icon",
+      "kind": "ui",
+      "file": "dl_fail_icon.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A6_result_dialog",
+      "atlas": "A6_result_dialog",
+      "size": [
+        96,
+        96
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "失败 / 关闭提示图标",
+      "note": "失败态不发奖，图标须中性不含嘲讽"
+    },
+    {
+      "id": "set_icon_audio",
+      "kind": "ui",
+      "file": "set_icon_audio.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A6_result_dialog",
+      "atlas": "A6_result_dialog",
+      "size": [
+        64,
+        64
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "音效图标",
+      "note": ""
+    },
+    {
+      "id": "set_icon_music",
+      "kind": "ui",
+      "file": "set_icon_music.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A6_result_dialog",
+      "atlas": "A6_result_dialog",
+      "size": [
+        64,
+        64
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "音乐图标",
+      "note": ""
+    },
+    {
+      "id": "set_icon_vibrate",
+      "kind": "ui",
+      "file": "set_icon_vibrate.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A6_result_dialog",
+      "atlas": "A6_result_dialog",
+      "size": [
+        64,
+        64
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P2",
+      "desc": "震动图标",
+      "note": ""
+    },
+    {
+      "id": "set_icon_privacy",
+      "kind": "ui",
+      "file": "set_icon_privacy.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A6_result_dialog",
+      "atlas": "A6_result_dialog",
+      "size": [
+        64,
+        64
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P0",
+      "desc": "隐私 / 协议入口",
+      "note": "备案必备入口，不得隐藏"
+    },
+    {
+      "id": "set_icon_help",
+      "kind": "ui",
+      "file": "set_icon_help.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A6_result_dialog",
+      "atlas": "A6_result_dialog",
+      "size": [
+        64,
+        64
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "帮助 / 玩法说明",
+      "note": "面板底复用 A1 ui_panel_dialog_main_9s"
+    },
+    {
+      "id": "rank_row_bg_9s",
+      "kind": "ui",
+      "file": "rank_row_bg_9s.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A6_result_dialog",
+      "atlas": "A6_result_dialog",
+      "size": [
+        600,
+        64
+      ],
+      "nine": "16,16,16,16",
+      "format": "PNG·不透明",
+      "kb": null,
+      "priority": "P1",
+      "desc": "排行榜行底",
+      "note": "前三名高亮由代码着色"
+    },
+    {
+      "id": "rank_crown",
+      "kind": "ui",
+      "file": "rank_crown.png",
+      "pkg": "p2",
+      "dir": "p2/ui/A6_result_dialog",
+      "atlas": "A6_result_dialog",
+      "size": [
+        64,
+        64
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": null,
+      "priority": "P2",
+      "desc": "排名冠标",
+      "note": ""
+    },
+    {
+      "id": "ico_status_heavy",
+      "kind": "ui",
+      "file": "ico_status_heavy.png",
+      "pkg": "main",
+      "dir": "main/ui/png",
+      "atlas": null,
+      "size": [
+        64,
+        64
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": 1.5,
+      "priority": "P0",
+      "desc": "重伤状态图标",
+      "note": "≤64px 保透明，走独立 PNG 不压图集"
+    },
+    {
+      "id": "ico_status_strength",
+      "kind": "ui",
+      "file": "ico_status_strength.png",
+      "pkg": "main",
+      "dir": "main/ui/png",
+      "atlas": null,
+      "size": [
+        64,
+        64
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": 1.5,
+      "priority": "P0",
+      "desc": "力量状态图标",
+      "note": ""
+    },
+    {
+      "id": "ico_status_vigor",
+      "kind": "ui",
+      "file": "ico_status_vigor.png",
+      "pkg": "main",
+      "dir": "main/ui/png",
+      "atlas": null,
+      "size": [
+        64,
+        64
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": 1.5,
+      "priority": "P0",
+      "desc": "活力状态图标",
+      "note": ""
+    },
+    {
+      "id": "ico_status_thorn",
+      "kind": "ui",
+      "file": "ico_status_thorn.png",
+      "pkg": "main",
+      "dir": "main/ui/png",
+      "atlas": null,
+      "size": [
+        64,
+        64
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": 1.5,
+      "priority": "P0",
+      "desc": "反伤状态图标",
+      "note": ""
+    },
+    {
+      "id": "ico_status_double",
+      "kind": "ui",
+      "file": "ico_status_double.png",
+      "pkg": "main",
+      "dir": "main/ui/png",
+      "atlas": null,
+      "size": [
+        64,
+        64
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": 1.5,
+      "priority": "P1",
+      "desc": "双击状态图标",
+      "note": ""
+    },
+    {
+      "id": "ico_status_stun",
+      "kind": "ui",
+      "file": "ico_status_stun.png",
+      "pkg": "main",
+      "dir": "main/ui/png",
+      "atlas": null,
+      "size": [
+        64,
+        64
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": 1.5,
+      "priority": "P1",
+      "desc": "击晕状态图标",
+      "note": ""
+    },
+    {
+      "id": "ico_res_gold",
+      "kind": "ui",
+      "file": "ico_res_gold.png",
+      "pkg": "main",
+      "dir": "main/ui/png",
+      "atlas": null,
+      "size": [
+        48,
+        48
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": 1.5,
+      "priority": "P1",
+      "desc": "金币（小）",
+      "note": "与 shop_gold_icon 同一源文件"
+    },
+    {
+      "id": "ico_res_hp",
+      "kind": "ui",
+      "file": "ico_res_hp.png",
+      "pkg": "main",
+      "dir": "main/ui/png",
+      "atlas": null,
+      "size": [
+        48,
+        48
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": 1.5,
+      "priority": "P1",
+      "desc": "生命（小）",
+      "note": ""
+    },
+    {
+      "id": "ico_res_energy",
+      "kind": "ui",
+      "file": "ico_res_energy.png",
+      "pkg": "main",
+      "dir": "main/ui/png",
+      "atlas": null,
+      "size": [
+        48,
+        48
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": 1.5,
+      "priority": "P1",
+      "desc": "能量（小）",
+      "note": ""
+    },
+    {
+      "id": "ico_ui_check",
+      "kind": "ui",
+      "file": "ico_ui_check.png",
+      "pkg": "main",
+      "dir": "main/ui/png",
+      "atlas": null,
+      "size": [
+        48,
+        48
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": 1.5,
+      "priority": "P1",
+      "desc": "对勾",
+      "note": ""
+    },
+    {
+      "id": "ico_ui_cross",
+      "kind": "ui",
+      "file": "ico_ui_cross.png",
+      "pkg": "main",
+      "dir": "main/ui/png",
+      "atlas": null,
+      "size": [
+        48,
+        48
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": 1.5,
+      "priority": "P1",
+      "desc": "叉号",
+      "note": ""
+    },
+    {
+      "id": "ico_ui_question",
+      "kind": "ui",
+      "file": "ico_ui_question.png",
+      "pkg": "main",
+      "dir": "main/ui/png",
+      "atlas": null,
+      "size": [
+        48,
+        48
+      ],
+      "nine": "—",
+      "format": "PNG·带透明",
+      "kb": 1.5,
+      "priority": "P1",
+      "desc": "问号",
+      "note": ""
+    }
+  ]
+}

@@ -186,7 +186,7 @@ export class CloudAdapter implements ICloudPort, IConfigPort, IRankPort, IProfil
   }
 
   /**
-   * 一局一次提交多个榜：把原本 3 次往返合成 1 次。
+   * 一局一次提交多个榜：把多次往返合成 1 次。
    * 单榜失败不影响其它榜，调用方按 boardId 对回结果。
    */
   async submitMany(boardIds: string[], report: RankReport): Promise<RankSubmitManyResult> {

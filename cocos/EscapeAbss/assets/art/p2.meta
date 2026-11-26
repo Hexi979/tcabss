@@ -1,0 +1,19 @@
+{
+  "ver": "1.2.0",
+  "importer": "directory",
+  "imported": true,
+  "uuid": "e10adf4f-c398-47b3-814a-1d264865c617",
+  "files": [],
+  "subMetas": {},
+  "userData": {
+    "isBundle": true,
+    "bundleName": "art-p2",
+    "priority": 2,
+    "compressionType": "subpackage",
+    "optimizeHotUpdate": true,
+    "inlineSpriteFrames": false,
+    "isRemote": false,
+    "isSubpackage": true,
+    "subpackageName": "art-p2"
+  }
+}
