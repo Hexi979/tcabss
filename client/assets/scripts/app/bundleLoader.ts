@@ -91,6 +91,8 @@ export class BundleLoader {
 
   private async loadOne(spec: BundleSpec): Promise<BundleEvent> {
     const started = Date.now();
+    // 先占位，避免节点 0 与节点 3 并发 preload 时同一个包被 loadBundle 两次
+    this.states.set(spec.name, 'loading');
     let cached: { version: string; baseUrl: string } | null = null;
     try {
       cached = await this.store.get(spec.name);
@@ -162,6 +164,7 @@ export function defaultBundleSpecs(baseUrl: string, versions: Record<string, str
     { name: 'art-main', kind: 'subpackage', fromNode: 0, version: versions['art-main'] },
     { name: 'art-p1', kind: 'subpackage', fromNode: 0, version: versions['art-p1'] },
     { name: 'art-p2', kind: 'subpackage', fromNode: 4, version: versions['art-p2'] },
-    { name: 'art-remote', kind: 'remote', fromNode: 8, baseUrl, version: versions['art-remote'] ?? '0' },
+    // 版本号缺失时不要瞎填：交给引擎按自己的 settings 拼 config.<ver>.json
+    { name: 'art-remote', kind: 'remote', fromNode: 8, baseUrl, version: versions['art-remote'] },
   ];
 }

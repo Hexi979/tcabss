@@ -91,6 +91,8 @@ export class BundleLoader {
 
   private async loadOne(spec: BundleSpec): Promise<BundleEvent> {
     const started = Date.now();
+    // 先占位，避免节点 0 与节点 3 并发 preload 时同一个包被 loadBundle 两次
+    this.states.set(spec.name, 'loading');
     let cached: { version: string; baseUrl: string } | null = null;
     try {
       cached = await this.store.get(spec.name);
