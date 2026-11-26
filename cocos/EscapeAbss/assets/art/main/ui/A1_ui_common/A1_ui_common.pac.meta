@@ -1,0 +1,36 @@
+{
+  "ver": "1.0.8",
+  "importer": "auto-atlas",
+  "imported": true,
+  "uuid": "690bcb97-f14a-4c14-9f96-e8bd9954e56c",
+  "files": [
+    ".json"
+  ],
+  "subMetas": {},
+  "userData": {
+    "removeTextureInBundle": true,
+    "removeImageInBundle": true,
+    "removeSpriteAtlasInBundle": false,
+    "allowRotation": false,
+    "algorithm": "MaxRects",
+    "maxWidth": 1024,
+    "maxHeight": 1024,
+    "padding": 2,
+    "forceSquared": false,
+    "powerOfTwo": true,
+    "format": "png",
+    "quality": 80,
+    "contourBleed": true,
+    "paddingBleed": true,
+    "filterUnused": false,
+    "compressSettings": {},
+    "textureSetting": {
+      "wrapModeS": "clamp-to-edge",
+      "wrapModeT": "clamp-to-edge",
+      "minfilter": "linear",
+      "magfilter": "linear",
+      "mipfilter": "none",
+      "anisotropy": 0
+    }
+  }
+}

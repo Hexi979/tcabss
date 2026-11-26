@@ -13,5 +13,6 @@
     "highPerformanceMode": false,
     "remoteServerAddress": "https://cloud1-d8g73vasv3c6b1572-1538139679.tcloudbaseapp.com/escape-abss",
     "resourceURL": "https://cloud1-d8g73vasv3c6b1572-1538139679.tcloudbaseapp.com/escape-abss"
-  }
+  },
+  "packAutoAtlas": true
 }

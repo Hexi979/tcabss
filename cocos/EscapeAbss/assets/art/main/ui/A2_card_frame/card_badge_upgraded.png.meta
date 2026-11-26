@@ -41,12 +41,12 @@
       "userData": {
         "trimThreshold": 1,
         "rotated": false,
-        "offsetX": 0,
+        "offsetX": 0.5,
         "offsetY": 0,
-        "trimX": 0,
-        "trimY": 0,
-        "width": 50,
-        "height": 50,
+        "trimX": 10,
+        "trimY": 10,
+        "width": 31,
+        "height": 30,
         "rawWidth": 50,
         "rawHeight": 50,
         "borderTop": 0,
@@ -60,17 +60,17 @@
         "meshType": 0,
         "vertices": {
           "rawPosition": [
-            -25,
-            -25,
+            -15.5,
+            -15,
             0,
-            25,
-            -25,
+            15.5,
+            -15,
             0,
-            -25,
-            25,
+            -15.5,
+            15,
             0,
-            25,
-            25,
+            15.5,
+            15,
             0
           ],
           "indexes": [
@@ -82,39 +82,39 @@
             3
           ],
           "uv": [
-            0,
-            50,
-            50,
-            50,
-            0,
-            0,
-            50,
-            0
+            10,
+            40,
+            41,
+            40,
+            10,
+            10,
+            41,
+            10
           ],
           "nuv": [
-            0,
-            0,
-            1,
-            0,
-            0,
-            1,
-            1,
-            1
+            0.2,
+            0.2,
+            0.82,
+            0.2,
+            0.2,
+            0.8,
+            0.82,
+            0.8
           ],
           "minPos": [
-            -25,
-            -25,
+            -15.5,
+            -15,
             0
           ],
           "maxPos": [
-            25,
-            25,
+            15.5,
+            15,
             0
           ]
         },
         "isUuid": true,
         "imageUuidOrDatabaseUri": "d0ff5fe9-ce79-4003-bbee-2de8db7d67c3@6c48a",
-        "atlasUuid": "",
+        "atlasUuid": "fe0386fd-a49f-41e2-82d5-a2d917a895c9",
         "trimType": "auto"
       },
       "ver": "1.0.12",

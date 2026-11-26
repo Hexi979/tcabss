@@ -42,11 +42,11 @@
         "trimThreshold": 1,
         "rotated": false,
         "offsetX": 0,
-        "offsetY": 0,
-        "trimX": 0,
-        "trimY": 0,
-        "width": 64,
-        "height": 64,
+        "offsetY": -1.5,
+        "trimX": 19,
+        "trimY": 14,
+        "width": 26,
+        "height": 39,
         "rawWidth": 64,
         "rawHeight": 64,
         "borderTop": 0,
@@ -60,17 +60,17 @@
         "meshType": 0,
         "vertices": {
           "rawPosition": [
-            -32,
-            -32,
+            -13,
+            -19.5,
             0,
-            32,
-            -32,
+            13,
+            -19.5,
             0,
-            -32,
-            32,
+            -13,
+            19.5,
             0,
-            32,
-            32,
+            13,
+            19.5,
             0
           ],
           "indexes": [
@@ -82,39 +82,39 @@
             3
           ],
           "uv": [
-            0,
-            64,
-            64,
-            64,
-            0,
-            0,
-            64,
-            0
+            19,
+            50,
+            45,
+            50,
+            19,
+            11,
+            45,
+            11
           ],
           "nuv": [
-            0,
-            0,
-            1,
-            0,
-            0,
-            1,
-            1,
-            1
+            0.296875,
+            0.171875,
+            0.703125,
+            0.171875,
+            0.296875,
+            0.78125,
+            0.703125,
+            0.78125
           ],
           "minPos": [
-            -32,
-            -32,
+            -13,
+            -19.5,
             0
           ],
           "maxPos": [
-            32,
-            32,
+            13,
+            19.5,
             0
           ]
         },
         "isUuid": true,
         "imageUuidOrDatabaseUri": "e8c4dcbc-193c-4c1b-8c70-f02790c63794@6c48a",
-        "atlasUuid": "",
+        "atlasUuid": "6f705fcc-60f3-4ba2-bfe9-ec19e669ae59",
         "trimType": "auto"
       },
       "ver": "1.0.12",
