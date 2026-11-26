@@ -122,9 +122,17 @@ export class GameEntry extends Component {
     // ---------- T14：分包/远程包两段加载 ----------
 
     private setupBundles(): void {
-        const assetsCfg: any = (settings as any)?.assets ?? {};
-        const baseUrl = String(assetsCfg.server ?? '').replace(/\/$/, '');
-        const vers: Record<string, string> = assetsCfg.bundleVers ?? {};
+        // 引擎把构建产物里的 settings 分区保存，必须用 querySettings('assets', key) 取，
+        // 直接把 settings 当对象读 .assets 会永远是 undefined（真机日志踩过）。
+        const qs = (key: string): any => {
+            try {
+                return (settings as any)?.querySettings?.('assets', key);
+            } catch {
+                return undefined;
+            }
+        };
+        const baseUrl = String(qs('server') ?? '').replace(/\/$/, '');
+        const vers: Record<string, string> = qs('bundleVers') ?? {};
         this.bundles = new BundleLoader({
             host: new CocosBundleHost((t: string) => this.log(t)),
             store: new LocalVersionStore(),

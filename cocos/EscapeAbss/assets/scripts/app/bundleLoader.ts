@@ -160,6 +160,7 @@ export function defaultBundleSpecs(baseUrl: string, versions: Record<string, str
   return [
     { name: 'art-p1', kind: 'subpackage', fromNode: 0, version: versions['art-p1'] },
     { name: 'art-p2', kind: 'subpackage', fromNode: 4, version: versions['art-p2'] },
-    { name: 'art-remote', kind: 'remote', fromNode: 8, baseUrl, version: versions['art-remote'] ?? '0' },
+    // 版本号缺失时不要瞎填：交给引擎按自己的 settings 拼 config.<ver>.json
+    { name: 'art-remote', kind: 'remote', fromNode: 8, baseUrl, version: versions['art-remote'] },
   ];
 }
