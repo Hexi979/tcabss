@@ -196,3 +196,13 @@ test('整场可打完：自动出牌 200 个种子全部收敛，无异常', () 
     assert.ok(b.state.phase === 'victory' || b.state.phase === 'defeat', `种子 ${seed} 没有收尾`);
   }
 });
+test('敌人护甲进入敌人阶段清零，不会无限叠加', () => {
+  const enemy: EnemyDef = { id: 'e2', name: '叠甲敌', maxHp: 99, intents: [{ kind: 'attack', damage: 2 }, { kind: 'defend', block: 5 }] };
+  const b = new Battle({ enemies: [enemy], deck: STARTER_DECK, seed: 3 });
+  // 第 1 回合敌人攻击，第 2 回合防御得 5 甲（玩家回合可见），第 3 回合开头清零后攻击
+  b.endTurn();
+  b.endTurn();
+  assert.equal(b.state.enemies[0].armor, 5, '防御后玩家回合应看到 5 甲');
+  b.endTurn();
+  assert.equal(b.state.enemies[0].armor, 0, '进入敌人阶段应清零');
+});

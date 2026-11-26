@@ -63,11 +63,13 @@ export class BattleView {
   constructor(parent: Node, private readonly onExit: () => void) {
     // 背景铺满真实可视区（FIXED_WIDTH 后高度常大于 1280，否则底部会露出 HUD）
     const bgH = Math.max(H, view.getVisibleSize().height);
+    this.trace(`创建根节点 720x${Math.round(bgH)}`);
     this.root = makePanel(parent, 'BattleRoot', 0, 0, W, bgH, new Color(18, 22, 30, 255));
+    this.trace('构造 Battle');
     this.battle = new Battle({ enemies: DEMO_ENEMIES, deck: STARTER_DECK, seed: Date.now() % 100000 });
     this.trace(`开局 手牌=${this.battle.state.hand.length} 能量=${this.battle.state.player.energy} 玩家血=${this.battle.state.player.hp}`);
 
-    this.title = makeLabel(this.root, 'Title', 0, H / 2 - 60, 640, 60, 30);
+    this.title = makeLabel(this.root, 'Title', 0, H / 2 - 130, 640, 60, 30);
     this.logLabel = makeLabel(this.root, 'Log', 0, 20, 640, 260, 20, new Color(150, 220, 190, 255));
     this.logLabel.horizontalAlign = Label.HorizontalAlign.LEFT;
     this.logLabel.verticalAlign = Label.VerticalAlign.BOTTOM;
@@ -128,7 +130,12 @@ export class BattleView {
   }
 
   private endTurn(): void {
-    if (this.battle.state.phase !== 'player') return;
+    if (this.battle.state.phase !== 'player') {
+      // 胜负已分：按钮文案是“胜利/失败 · 退出”，点它就该关界面
+      this.trace(`点击结果按钮，退出战斗（${this.battle.state.phase}）`);
+      this.onExit();
+      return;
+    }
     const r = this.battle.endTurn();
     const s = this.battle.state;
     this.trace(`结束回合 ok=${r.ok} 回合=${s.turn} 玩家血=${s.player.hp} 护甲=${s.player.armor} 敌血=${s.enemies.map((e) => e.hp).join('/')} 阶段=${s.phase}`);

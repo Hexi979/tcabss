@@ -229,6 +229,13 @@ export class Battle {
 
     // 2. 敌人按意图行动
     this.state.phase = 'enemy';
+    // 敌人护甲只保护到玩家回合结束，进入敌人阶段先清零（否则防御意图会无限叠加）
+    for (const enemy of this.state.enemies) {
+      if (enemy.alive && enemy.armor > 0) {
+        this.log(`${enemy.def.name} 护甲清零（原 ${enemy.armor}）`);
+        enemy.armor = 0;
+      }
+    }
     for (const enemy of this.state.enemies) {
       if (!enemy.alive) continue;
       this.enemyAct(enemy);

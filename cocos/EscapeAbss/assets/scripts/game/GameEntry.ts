@@ -217,7 +217,13 @@ export class GameEntry extends Component {
         label2.string = '战斗试玩（T21）';
         btn.on(Node.EventType.TOUCH_END, () => {
             this.log('打开战斗试玩');
-            openBattle(host);
+            try {
+                openBattle(host);
+            } catch (e: any) {
+                const msg = String(e?.stack ?? e?.message ?? e);
+                console.error('[battle] open 失败', msg);
+                this.log(`战斗打开失败：${msg.split('\n')[0]}`);
+            }
         }, this);
         console.log(`HUD 建立：Canvas ${w}x${h}，layer=${node.layer}，父节点=${host.name}`);
     }
