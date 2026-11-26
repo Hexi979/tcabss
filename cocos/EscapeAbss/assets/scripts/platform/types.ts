@@ -1,0 +1,212 @@
+/**
+ * platform 层端口定义（与《客户端架构说明与接口定义》5.1 表 7、5.3 表 9 对齐）。
+ * 只有 platform 目录允许出现 wx / localStorage 等宿主符号；app 与 domain 只依赖这里的接口。
+ */
+
+export type CloudEnvelope<T> = {
+  code: number;
+  msg: string;
+  data: T;
+  requestId: string;
+  serverTime: number;
+};
+
+/** wx.cloud.callFunction 的最小形状，便于注入假实现或 tcb 验证通道 */
+export type CallFn = (name: string, data: Record<string, unknown>) => Promise<unknown>;
+
+export interface CloudSaveDoc {
+  schemaVersion: number;
+  payload: string;
+  updatedAt: number;
+  clientUpdatedAt: number;
+  prevPayload?: string;
+  prevSchemaVersion?: number;
+  prevUpdatedAt?: number;
+}
+
+export interface CloudReadResult {
+  exists: boolean;
+  save?: CloudSaveDoc;
+  serverTime: number;
+}
+
+export interface CloudWriteInput {
+  schemaVersion: number;
+  payload: unknown;
+  clientUpdatedAt: number;
+}
+
+export interface CloudWriteResult {
+  updatedAt: number;
+  idempotent?: boolean;
+}
+
+/** 整份存档读写：不做字段级合并，远端与本地各持一整份 */
+export interface ICloudPort {
+  read(): Promise<CloudReadResult>;
+  write(input: CloudWriteInput): Promise<CloudWriteResult>;
+  remove(): Promise<void>;
+}
+
+export interface ConfigManifest {
+  version: string;
+  hash: string;
+  payload: string;
+  publishedAt: number;
+  rolloutPercent: number;
+}
+
+export type ManifestResult =
+  | { status: 'ok'; manifest: ConfigManifest }
+  | { status: 'notModified'; version: string; hash: string }
+  | { status: 'none' };
+
+/** 启动一口价（boot.get）：赛季 + 服务器时间 + 整份配置一次返回 */
+export interface BootPayload {
+  serverTime: number;
+  seasonId: string;
+  config: ConfigManifest | null;
+}
+
+export interface IConfigPort {
+  fetchManifest(cache?: { version: string; hash: string }): Promise<ManifestResult>;
+  /** 按 hash 取整份配置；云开发把 payload 内联在 config.get，这里保留签名以便将来换对象存储 */
+  download(hash: string): Promise<string>;
+  /** 可选：实现后启动只需一次往返 */
+  boot?(): Promise<BootPayload>;
+}
+
+export interface RankReport {
+  runId: string;
+  difficulty: number;
+  node: number;
+  hp: number;
+  maxHp: number;
+  turns: number;
+  durationMs: number;
+}
+
+export interface RankEntry {
+  rank: number;
+  code: string;
+  metric: number;
+  difficulty: number;
+  node: number;
+}
+
+export interface RankSubmitResult {
+  accepted: boolean;
+  point: number;
+  best: number;
+  rank: number;
+  reason?: string;
+}
+
+export interface RankListResult {
+  boardId: string;
+  items: RankEntry[];
+  total: number;
+  nextCursor: string;
+}
+
+export interface RankSelfResult {
+  rank: number | null;
+  total: number;
+  entry: RankEntry | null;
+}
+
+/** 批量提交里单榜结果：成功带 accepted/point/rank，失败带 code/msg */
+export interface RankSubmitManyItem extends Partial<RankSubmitResult> {
+  boardId: string;
+  code?: number;
+  msg?: string;
+}
+
+export interface RankSubmitManyResult {
+  results: RankSubmitManyItem[];
+  submitted: number;
+  failed: number;
+}
+
+export interface IRankPort {
+  submit(boardId: string, report: RankReport): Promise<RankSubmitResult>;
+  list(boardId: string, limit?: number, cursor?: string): Promise<RankListResult>;
+  self(boardId: string): Promise<RankSelfResult>;
+  /** 可选：一局一次提交多榜 */
+  submitMany?(boardIds: string[], report: RankReport): Promise<RankSubmitManyResult>;
+}
+
+/** 注销账号返回：本次清理的本人数据条数 */
+export interface AccountDeleteResult {
+  deleted: {
+    entries: number;
+    save: boolean;
+    player: boolean;
+    rateLimits: number;
+  };
+}
+
+/** 账号与个人信息相关操作 */
+export interface IProfilePort {
+  /** 注销账号：删除本人存档、榜单记录、玩家档案及本人频控计数 */
+  deleteAccount(): Promise<AccountDeleteResult>;
+}
+
+/** 调试日志落盘：HUD 诊断用。宿主侧写 wx.setStorageSync，编辑器/测试里落内存 */
+export interface IDebugPort {
+  saveLog(key: string, text: string): void;
+}
+
+/** 上层只依赖这组端口，不关心背后是云开发还是假服务 */
+export interface PlatformPorts {
+  mode: 'cloud' | 'fake';
+  cloud: ICloudPort;
+  config: IConfigPort;
+  rank: IRankPort;
+  /** 账号与个人信息操作（注销账号等） */
+  profile?: IProfilePort;
+  /** 调试日志落盘，缺失时上层自动跳过 */
+  debug?: IDebugPort;
+  /** boot.get 一口价；有则启动只打一次云函数 */
+  boot?: () => Promise<BootPayload>;
+  ping: () => Promise<{ serverTime: number; env: string; configVersion: string; seasonId: string; openid?: string }>;
+}
+
+/** createPlatform 的可选参数 */
+export interface PlatformOptions {
+  /** 云开发环境 ID；不填则用小游戏配置里的默认环境 */
+  envId?: string;
+  /** 是否强制假服务（编辑器里没有 wx 时自动回退） */
+  forceFake?: boolean;
+  log?: (...args: any[]) => void;
+}
+
+/** 服务端返回非 0 code 时抛出，保留原始 code 与 data，调用方按 code 分支处理 */
+export class CloudError extends Error {
+  readonly code: number;
+  readonly data: any;
+
+  constructor(code: number, msg: string, data?: any) {
+    super(msg || `cloud error ${code}`);
+    this.name = 'CloudError';
+    this.code = code;
+    this.data = data ?? {};
+  }
+}
+
+/** 1009：本地存档比云端旧，data.serverSave 是云端那一份 */
+export class CloudConflictError extends CloudError {
+  readonly serverSave: CloudSaveDoc;
+
+  constructor(data: { serverSave: CloudSaveDoc }) {
+    super(1009, '存档冲突', data);
+    this.name = 'CloudConflictError';
+    this.serverSave = data.serverSave;
+  }
+}
+
+export const BOARD = {
+  seasonPoint: 'season_point',
+  deepestNode: 'deepest_node',
+  clearTime: 'clear_time',
+} as const;

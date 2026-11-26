@@ -1,0 +1,16 @@
+{
+  "name": "escape-abss-client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "《逃出 Abss》客户端 platform 层：CloudAdapter 把 ICloudPort / IConfigPort / IRankPort 映射到 wx.cloud.callFunction",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test dist/tests/flow.test.js",
+    "simulate": "npm run build && node dist/tools/simulate.js --runs 200 --platform fake",
+    "smoke": "node scripts/smoke-tcb.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.9.0",
+    "typescript": "^5.6.3"
+  }
+}

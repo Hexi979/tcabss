@@ -1,0 +1,182 @@
+/**
+ * GameEntry：Cocos 里唯一碰生命周期的入口。
+ * 把 platform（三端口）和 app（Boot/Run/Settlement）接到场景上：
+ *   启动拉配置 → 逐节点后台写存档 → 结算一次批量提交榜。
+ * 编辑器预览没有 wx 时 createPlatform 自动回退 FakeService，所以场景里也能跑通。
+ */
+import { _decorator, Color, Component, Game, game, Graphics, Label, Layers, Node, ResolutionPolicy, UITransform, view } from 'cc';
+import { BootService } from '../app/boot';
+import { RunSession } from '../app/runSession';
+import { SaveQueue } from '../app/saveQueue';
+import { SettlementService } from '../app/settle';
+import { createPlatform, PlatformPorts } from '../platform';
+import { createCocosCache } from './ConfigCacheStore';
+
+const { ccclass } = _decorator;
+
+/** 云开发环境 ID，改这里换环境 */
+const ENV_ID = 'cloud1-d8g73vasv3c6b1572';
+
+/** 竖版设计分辨率：小游戏是 portrait，横版 1280×720 会被拉伸裁切 */
+const DESIGN_W = 720;
+const DESIGN_H = 1280;
+
+@ccclass('GameEntry')
+export class GameEntry extends Component {
+    private lines: string[] = [];
+    private label: Label | null = null;
+    private platform: PlatformPorts | null = null;
+    private session: RunSession | null = null;
+
+    onLoad(): void {
+        // 运行时强制竖版设计分辨率：固定宽度 720，高度按机型延伸
+        view.setDesignResolutionSize(DESIGN_W, DESIGN_H, ResolutionPolicy.FIXED_WIDTH);
+        this.buildHud();
+        this.log(`分辨率 ${DESIGN_W}x${DESIGN_H} · 可视区 ${Math.round(view.getVisibleSize().width)}x${Math.round(view.getVisibleSize().height)}`);
+        this.log(`环境 ${ENV_ID}`);
+        void this.runDemo();
+
+        // 切后台/小游戏隐藏前把队列排空，避免丢节点存档
+        game.on(Game.EVENT_HIDE, this.onHide, this);
+    }
+
+    onDestroy(): void {
+        game.off(Game.EVENT_HIDE, this.onHide, this);
+    }
+
+    private onHide(): void {
+        void this.session?.flush();
+    }
+
+    private async runDemo(): Promise<void> {
+        const started = Date.now();
+        try {
+            this.platform = createPlatform({ envId: ENV_ID, log: (t: string) => this.log(t) });
+            this.log(`平台模式 ${this.platform.mode}`);
+
+            const t0 = Date.now();
+            const boot = await new BootService({
+                config: this.platform.config,
+                cache: createCocosCache(),
+                boot: this.platform.boot,
+                ping: this.platform.ping,
+                log: (t: string) => this.log(t),
+            }).boot();
+            this.log(`配置 ${boot.version} · 来源 ${boot.source}${boot.refreshing ? '（后台校验）' : ''} · 赛季 ${boot.seasonId ?? '-'} · ${Date.now() - t0}ms`);
+
+            const queue = new SaveQueue({ cloud: this.platform.cloud, log: (t: string) => this.log(t) });
+            this.session = new RunSession({
+                cloud: this.platform.cloud,
+                queue,
+                snapshot: {
+                    runId: `cocos-${started}`,
+                    difficulty: 1,
+                    node: 0,
+                    hp: 80,
+                    maxHp: 80,
+                    turns: 0,
+                    startedAt: started,
+                    seed: started % 100000,
+                },
+                log: (t: string) => this.log(t),
+            });
+
+            for (const node of [0, 3, 6, 9, 12]) {
+                const sw = Date.now();
+                await this.session.commitNode(node, { hp: Math.max(1, 80 - node * 4), turns: node * 2 }, { background: true });
+                this.log(`节点 ${node} 入队 ${Date.now() - sw}ms（待写 ${queue.pending}）`);
+            }
+
+            const settleStarted = Date.now();
+            const settlePromise = new SettlementService(this.platform.rank, (t: string) => this.log(t)).settle({
+                run: this.session.snapshot,
+                cleared: true,
+                finishedAt: Date.now(),
+            });
+
+            await this.session.flush();
+            this.log(`flush 完成 ${Date.now() - settleStarted}ms（写入 ${queue.snapshot.written} 失败 ${queue.snapshot.failed}）`);
+
+            const settlement = await settlePromise;
+            this.log(`结算 ${settlement.map((s) => `${s.boardId}=${s.result.point}`).join(' / ')}`);
+            this.log(`总耗时 ${Date.now() - started}ms`);
+            const vs = view.getVisibleSize();
+            this.log(`尺寸复核 可视 ${Math.round(vs.width)}x${Math.round(vs.height)}`);
+        } catch (e: any) {
+            const detail = String(e?.stack ?? e?.message ?? e)
+                .split('\n')
+                .slice(0, 4)
+                .join(' | ');
+            this.log(`失败：${detail}`);
+        }
+    }
+
+    // ---------- 简易 HUD：不依赖美术资源，纯 Label 输出 ----------
+
+    private buildHud(): void {
+        const canvas = this.node.scene?.getChildByName('Canvas');
+        const host = canvas ?? this.node;
+        // 以 Canvas 自身尺寸为准（设计分辨率和 view 可视区不一定一致）
+        const nodeId = host.getComponent(UITransform);
+        const w = nodeId?.width ?? view.getVisibleSize().width;
+        const h = nodeId?.height ?? view.getVisibleSize().height;
+
+        // 深色底板：模拟器/真机上纯黑清屏时也能看清文字
+        const panel = new Node('HudBg');
+        panel.layer = Layers.Enum.UI_2D;
+        panel.setSiblingIndex(0);
+        host.addChild(panel);
+        const pui = panel.addComponent(UITransform);
+        pui.setContentSize(w, h);
+        const g = panel.addComponent(Graphics);
+        g.fillColor = new Color(26, 32, 44, 255);
+        g.rect(-w / 2, -h / 2, w, h);
+        g.fill();
+
+        // 顶部左对齐日志（宽度铺满 Canvas，自动换行）
+        const node = new Node('CloudLog');
+        node.layer = Layers.Enum.UI_2D;
+        host.addChild(node);
+        const ui = node.addComponent(UITransform);
+        ui.setAnchorPoint(0.5, 1);
+        ui.setContentSize(w - 60, h - 120);
+        node.setPosition(0, h / 2 - 20);
+
+        const label = node.addComponent(Label);
+        label.fontSize = 24;
+        label.lineHeight = 32;
+        label.horizontalAlign = Label.HorizontalAlign.LEFT;
+        label.verticalAlign = Label.VerticalAlign.TOP;
+        label.color = new Color(139, 255, 204, 255);
+        label.overflow = Label.Overflow.RESIZE_HEIGHT;
+        label.enableWrapText = true;
+        this.label = label;
+        this.render();
+        console.log(`HUD 建立：Canvas ${w}x${h}，layer=${node.layer}，父节点=${host.name}`);
+    }
+
+    private log(text: string): void {
+        const d = new Date();
+        const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+        const stamp = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+        const line = `[${stamp}] ${text}`;
+        this.lines.push(line);
+        console.log(line);
+        this.render();
+        this.persist();
+    }
+
+    /** 把日志交给平台调试端口落盘，方便离线读取（模拟器浮层会挡住部分文字） */
+    private persist(): void {
+        try {
+            this.platform?.debug?.saveLog('__hud_log', this.lines.join('\n'));
+        } catch (e) {
+            /* 忽略存储异常 */
+        }
+    }
+
+    private render(): void {
+        if (this.label) this.label.string = this.lines.slice(-18).join('\n');
+    }
+}
+

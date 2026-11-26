@@ -1,0 +1,58 @@
+==== 真实仓库 G:\Xcx · 提交前钩子实测 · 2026-11-26 19:27:02 ====
+
+---- 场景 1：A1 平台接口越界 ----
+架构断言 · G:\Xcx · 仅暂存文件
+✖ A1 平台接口只出现在适配层（1 处）
+   client\assets\scripts\app\_demo_leak.ts:3  出现平台符号：return wx.getStorageSync('save');
+✔ A2 依赖方向单向、无环
+✖ A3 脱离平台可跑通一局
+   assets/scripts/app/_demo_leak.ts(3,10): error TS2304: Cannot find name 'wx'.
+
+提交被拒绝：先修掉上面的架构违规，不允许用 any/反射绕过。
+
+pre-commit: 架构断言未通过，提交已拒绝。
+pre-commit: 修法是重构依赖（把平台调用下沉到 platform 适配层），不允许用 any 或反射绕过。
+pre-commit: 单条断言说明见 tools/arch-assert/FAILURE-EXAMPLES.md
+[提交结果] exit=1 最新提交=8d0e6a2 T12: 三条架构断言进提交前钩子
+
+---- 场景 2：A2 依赖方向越界 ----
+架构断言 · G:\Xcx · 仅暂存文件
+✔ A1 平台接口只出现在适配层
+✖ A2 依赖方向单向、无环（1 处）
+   client\assets\scripts\app\_demo_entry.ts:2  app/ 只能从 platform/types 取端口与常量，不许引用 platform 入口（../platform）
+✔ A3 脱离平台可跑通一局
+   [simulate] 假平台 200 局：全部通过，平均 0ms/局，最长 4ms，累计 1000 次存档提交
+
+提交被拒绝：先修掉上面的架构违规，不允许用 any/反射绕过。
+
+pre-commit: 架构断言未通过，提交已拒绝。
+pre-commit: 修法是重构依赖（把平台调用下沉到 platform 适配层），不允许用 any 或反射绕过。
+pre-commit: 单条断言说明见 tools/arch-assert/FAILURE-EXAMPLES.md
+[提交结果] exit=1 最新提交=8d0e6a2 T12: 三条架构断言进提交前钩子
+
+---- 场景 3：A3 假平台跑不通（用注入命令模拟失败） ----
+架构断言 · G:\Xcx · 仅暂存文件
+✔ A1 平台接口只出现在适配层
+✔ A2 依赖方向单向、无环
+✖ A3 脱离平台可跑通一局
+   自定义 A3 命令退出码 1
+
+提交被拒绝：先修掉上面的架构违规，不允许用 any/反射绕过。
+
+pre-commit: 架构断言未通过，提交已拒绝。
+pre-commit: 修法是重构依赖（把平台调用下沉到 platform 适配层），不允许用 any 或反射绕过。
+pre-commit: 单条断言说明见 tools/arch-assert/FAILURE-EXAMPLES.md
+[提交结果] exit=1 最新提交=8d0e6a2 T12: 三条架构断言进提交前钩子
+
+---- 场景 4：干净改动（应通过） ----
+架构断言 · G:\Xcx · 仅暂存文件
+✔ A1 平台接口只出现在适配层
+✔ A2 依赖方向单向、无环
+✔ A3 脱离平台可跑通一局
+   [simulate] 假平台 200 局：全部通过，平均 0ms/局，最长 3ms，累计 1000 次存档提交
+
+三条断言全部通过，允许提交。
+[main 121ccef] demo: 干净改动（应通过）
+ 1 file changed, 1 insertion(+)
+ create mode 100644 tools/arch-assert/_demo_clean.txt
+[提交结果] exit=0 最新提交=121ccef demo: 干净改动（应通过）
