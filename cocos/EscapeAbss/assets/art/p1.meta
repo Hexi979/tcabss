@@ -8,12 +8,8 @@
   "userData": {
     "isBundle": true,
     "bundleName": "art-p1",
-    "priority": 1,
-    "compressionType": "subpackage",
-    "optimizeHotUpdate": true,
-    "inlineSpriteFrames": false,
-    "isRemote": false,
-    "isSubpackage": true,
-    "subpackageName": "art-p1"
+    "priority": 2,
+    "compressionType": "merge_dep",
+    "isRemote": false
   }
 }

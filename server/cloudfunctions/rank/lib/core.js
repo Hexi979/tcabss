@@ -22,8 +22,17 @@ const TIER_WEIGHT = { 1: 1.0 };
 const SOLO_DIFFICULTY = 1;
 
 // 全游戏仅一个榜：通关时长榜（越短越好）
+/**
+ * 榜单登记（单一难度版）：
+ *   clear_time_d1：D1 最快通关时长（升序，只收通关）
+ *   deepest_node：最高到达节点（降序）
+ *   season_point：赛季最高单局积分（降序）
+ * 目前只开放 D1，D2 至 D6 的时长榜等对应难度可玩后再在这里登记。
+ */
 const BOARD_DEFS = {
-  clear_time: { metric: 'durationMs', order: 'asc', kind: 'clear' },
+  clear_time_d1: { metric: 'durationMs', field: 'durationMs', order: 'asc', kind: 'clear', difficulty: 1 },
+  deepest_node: { metric: 'node', field: 'node', order: 'desc', kind: 'progress' },
+  season_point: { metric: 'point', field: 'point', order: 'desc', kind: 'point' },
 };
 
 const RATE_RULES = {
@@ -188,7 +197,9 @@ async function currentSeason(ctx) {
   return { seasonId: '20261202', startAt: 0, endAt: 0 };
 }
 
-function boardMetric(board, input) {
+function boardMetric(def, input) {
+  if (def.field === 'node') return input.node;
+  if (def.field === 'point') return computePoint(input);
   return input.durationMs;
 }
 
@@ -212,10 +223,14 @@ function validateSavePut(data) {
   return CODES.OK;
 }
 
-function validateRun(data) {
+function validateRun(data, def) {
   if (!data || typeof data.runId !== 'string' || !data.runId) return CODES.BAD_PARAM;
+  // 当前只开放 D1，D2 至 D6 暂不接收成绩
   if (!num(data.difficulty) || data.difficulty !== SOLO_DIFFICULTY) return CODES.OUT_OF_RANGE;
+  // clear_time_dN 只收该难度的成绩，避免以后串榜
+  if (def && def.difficulty && data.difficulty !== def.difficulty) return CODES.OUT_OF_RANGE;
   if (!num(data.node) || data.node < 0 || data.node > 12) return CODES.OUT_OF_RANGE;
+  if (def && def.kind === 'progress' && data.node < 1) return CODES.OUT_OF_RANGE;
   if (!num(data.maxHp) || data.maxHp <= 0) return CODES.OUT_OF_RANGE;
   if (!num(data.hp) || data.hp < 0 || data.hp > data.maxHp) return CODES.OUT_OF_RANGE;
   if (!num(data.turns) || data.turns < 1 || data.turns > 99) return CODES.OUT_OF_RANGE;
@@ -372,7 +387,7 @@ async function submitOne(ctx, data) {
   const board = data && data.boardId;
   const def = BOARD_DEFS[board];
   if (!def) return fail(ctx, CODES.BOARD_UNKNOWN, '榜单未登记');
-  const invalid = validateRun(data);
+  const invalid = validateRun(data, def);
   if (invalid !== CODES.OK) return fail(ctx, invalid, '成绩数值越界');
 
   const player = await getDoc(ctx, COLL.PLAYERS, ctx.openid);
@@ -385,7 +400,7 @@ async function submitOne(ctx, data) {
 
   const season = await currentSeason(ctx);
   const point = computePoint(data);
-  const metric = boardMetric(board, data);
+  const metric = boardMetric(def, data);
 
   const dups = await query(ctx, COLL.ENTRIES, { boardId: board, openid: ctx.openid, runId: data.runId }, { limit: 1 });
   if (dups.length) {

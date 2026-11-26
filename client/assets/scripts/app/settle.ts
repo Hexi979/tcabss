@@ -1,4 +1,4 @@
-import { BOARD, IRankPort, RankReport, RankSubmitResult } from '../platform/types';
+import { boardsForRun, IRankPort, RankReport, RankSubmitResult } from '../platform/types';
 
 export interface SettlementInput {
   run: {
@@ -21,7 +21,7 @@ export interface SettlementBoardResult {
   result: RankSubmitResult;
 }
 
-/** 结算：通关成绩提交到唯一的通关时长榜 */
+/** 结算：通关成绩提交到本难度时长榜，另有最高节点榜与赛季积分榜 */
 export class SettlementService {
   constructor(private readonly rank: IRankPort, private readonly log: (...args: any[]) => void = () => {}) {}
 
@@ -42,8 +42,9 @@ export class SettlementService {
   }
 
   boardsFor(input: SettlementInput): string[] {
-    if (input.cleared && input.run.node >= 12) return [BOARD.clearTime];
-    return [];
+    const cleared = input.cleared && input.run.node >= 12;
+    if (input.run.node < 1) return [];
+    return boardsForRun(input.run.difficulty, cleared);
   }
 
   async settle(input: SettlementInput): Promise<SettlementBoardResult[]> {

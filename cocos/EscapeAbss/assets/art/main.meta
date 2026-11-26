@@ -5,5 +5,11 @@
   "uuid": "79ba6030-98e2-4d14-97b8-dfcc7e4ffad3",
   "files": [],
   "subMetas": {},
-  "userData": {}
+  "userData": {
+    "isBundle": false,
+    "bundleName": "",
+    "priority": 2,
+    "compressionType": "merge_dep",
+    "isRemote": false
+  }
 }

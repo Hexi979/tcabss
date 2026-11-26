@@ -115,6 +115,19 @@ const gameJson = JSON.parse(readFileSync(gameJsonPath, 'utf8'));
 gameJson.subpackages = SUBPACKAGES.map((name) => ({ name, root: `subpackages/${name}` }));
 writeFileSync(gameJsonPath, JSON.stringify(gameJson, null, 4), 'utf8');
 
+// 2.1 project.config.json 把远程包目录排除在上传之外（它只在 CDN 上存在）
+const projectConfigPath = join(buildDir, 'project.config.json');
+if (existsSync(projectConfigPath)) {
+  const cfg = JSON.parse(readFileSync(projectConfigPath, 'utf8'));
+  cfg.packOptions = cfg.packOptions || {};
+  const ignore = (cfg.packOptions.ignore || []).filter((rule) => !/^remote\//.test(rule.value || ''));
+  cfg.packOptions.ignore = ignore.concat([
+    { type: 'folder', value: 'remote' },
+    { type: 'file', value: 'remote/manifest.json' },
+  ]);
+  writeFileSync(projectConfigPath, JSON.stringify(cfg, null, 2), 'utf8');
+}
+
 // 3. settings 里登记分包 / 远程包 / 远程地址
 const srcDir = join(buildDir, 'src');
 const settingsFile = readdirSync(srcDir).find((f) => /^settings[^/]*\.json$/.test(f));

@@ -9,11 +9,7 @@
     "isBundle": true,
     "bundleName": "art-p2",
     "priority": 2,
-    "compressionType": "subpackage",
-    "optimizeHotUpdate": true,
-    "inlineSpriteFrames": false,
-    "isRemote": false,
-    "isSubpackage": true,
-    "subpackageName": "art-p2"
+    "compressionType": "merge_dep",
+    "isRemote": false
   }
 }

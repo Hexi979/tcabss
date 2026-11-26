@@ -8,11 +8,8 @@
   "userData": {
     "isBundle": true,
     "bundleName": "art-remote",
-    "priority": 3,
-    "compressionType": "zip",
-    "optimizeHotUpdate": true,
-    "inlineSpriteFrames": false,
-    "isRemote": true,
-    "isSubpackage": false
+    "priority": 1,
+    "compressionType": "merge_dep",
+    "isRemote": true
   }
 }

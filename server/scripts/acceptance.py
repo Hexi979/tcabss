@@ -65,11 +65,11 @@ def main():
         'clientUpdatedAt': 1700000000000, '__asOpenid': 'harness-a',
     }))
     steps.append(('提交满血通关', 'rank', {
-        'action': 'rank.submit', 'boardId': 'clear_time', 'runId': 'acc-1',
+        'action': 'rank.submit', 'boardId': 'clear_time_d1', 'runId': 'acc-1',
         'difficulty': 1, 'node': 12, 'hp': 80, 'maxHp': 80,
         'turns': 20, 'durationMs': 600000, '__asOpenid': 'harness-a',
     }))
-    steps.append(('榜单列表', 'rank', {'action': 'rank.list', 'boardId': 'clear_time'}))
+    steps.append(('榜单列表', 'rank', {'action': 'rank.list', 'boardId': 'clear_time_d1'}))
     steps.append(('另一身份编号', 'profile', {'action': 'profile.get', '__asOpenid': 'harness-b'}))
     steps.append(('建表自检', 'admin', {'action': 'admin.schemaStatus'}))
 

@@ -163,11 +163,11 @@ test('profile.deleteAccount：注销后清空本人存档/榜单/档案，不影
   // 本人：建档 + 存档 + 一条通关榜记录
   await call('profile', 'profile.get', {}, me);
   await call('save', 'save.put', { schemaVersion: 1, payload: '{"x":1}', clientUpdatedAt: 1 }, me);
-  await call('rank', 'rank.submit', { boardId: 'clear_time', runId: 'm1', difficulty: 1, node: 12, hp: 80, maxHp: 80, turns: 20, durationMs: 600000 }, me);
+  await call('rank', 'rank.submit', { boardId: 'clear_time_d1', runId: 'm1', difficulty: 1, node: 12, hp: 80, maxHp: 80, turns: 20, durationMs: 600000 }, me);
 
   // 他人：建档 + 一条通关榜记录
   await call('profile', 'profile.get', {}, other);
-  await call('rank', 'rank.submit', { boardId: 'clear_time', runId: 'o1', difficulty: 1, node: 12, hp: 60, maxHp: 80, turns: 18, durationMs: 500000 }, other);
+  await call('rank', 'rank.submit', { boardId: 'clear_time_d1', runId: 'o1', difficulty: 1, node: 12, hp: 60, maxHp: 80, turns: 18, durationMs: 500000 }, other);
 
   assert.equal(db.tables.get('leaderboard_entries').size, 2);
 
@@ -182,9 +182,9 @@ test('profile.deleteAccount：注销后清空本人存档/榜单/档案，不影
   assert.equal(save.data.exists, false);
 
   // 本人榜单已清空，他人榜单仍在
-  const mySelf = await call('rank', 'rank.self', { boardId: 'clear_time' }, me);
+  const mySelf = await call('rank', 'rank.self', { boardId: 'clear_time_d1' }, me);
   assert.equal(mySelf.data.rank, null);
-  const otherSelf = await call('rank', 'rank.self', { boardId: 'clear_time' }, other);
+  const otherSelf = await call('rank', 'rank.self', { boardId: 'clear_time_d1' }, other);
   assert.equal(otherSelf.data.rank, 1);
 
   // 本人档案已删除（再查按新用户建档），他人档案保留
@@ -197,14 +197,14 @@ test('profile.deleteAccount：注销后清空本人存档/榜单/档案，不影
 test('rank.submit：未登记榜 3004、越界 3002、非单一难度 3002', async () => {
   const ctx = makeCtx(new FakeDb());
   assert.equal((await call('rank', 'rank.submit', { boardId: 'nope', runId: 'r1', difficulty: 1, node: 12, hp: 1, maxHp: 1, turns: 1, durationMs: 2000 }, ctx)).code, 3004);
-  assert.equal((await call('rank', 'rank.submit', { boardId: 'clear_time', runId: 'r1', difficulty: 7, node: 12, hp: 1, maxHp: 1, turns: 1, durationMs: 2000 }, ctx)).code, 3002);
-  const wrongDifficulty = await call('rank', 'rank.submit', { boardId: 'clear_time', runId: 'r1', difficulty: 2, node: 12, hp: 1, maxHp: 1, turns: 1, durationMs: 2000 }, ctx);
+  assert.equal((await call('rank', 'rank.submit', { boardId: 'clear_time_d1', runId: 'r1', difficulty: 7, node: 12, hp: 1, maxHp: 1, turns: 1, durationMs: 2000 }, ctx)).code, 3002);
+  const wrongDifficulty = await call('rank', 'rank.submit', { boardId: 'clear_time_d1', runId: 'r1', difficulty: 2, node: 12, hp: 1, maxHp: 1, turns: 1, durationMs: 2000 }, ctx);
   assert.equal(wrongDifficulty.code, 3002);
 });
 
 test('rank.submit：通关时长榜按时长入榜，服务端复算记录积分 110', async () => {
   const ctx = makeCtx(new FakeDb());
-  const res = await call('rank', 'rank.submit', { boardId: 'clear_time', runId: 'r1', difficulty: 1, node: 12, hp: 80, maxHp: 80, turns: 20, durationMs: 600000 }, ctx);
+  const res = await call('rank', 'rank.submit', { boardId: 'clear_time_d1', runId: 'r1', difficulty: 1, node: 12, hp: 80, maxHp: 80, turns: 20, durationMs: 600000 }, ctx);
   assert.equal(res.code, 0);
   assert.equal(res.data.point, 110);
   assert.equal(res.data.best, 600000);
@@ -214,7 +214,7 @@ test('rank.submit：通关时长榜按时长入榜，服务端复算记录积分
 test('rank.submit：重复 runId 返回 3003，差成绩不入榜，好成绩替换', async () => {
   const db = new FakeDb();
   const ctx = makeCtx(db);
-  const base = { boardId: 'clear_time', runId: 'r1', difficulty: 1, node: 12, hp: 80, maxHp: 80, turns: 10, durationMs: 400000 };
+  const base = { boardId: 'clear_time_d1', runId: 'r1', difficulty: 1, node: 12, hp: 80, maxHp: 80, turns: 10, durationMs: 400000 };
   const first = await call('rank', 'rank.submit', base, ctx);
   assert.equal(first.code, 0);
   assert.equal(first.data.accepted, true);
@@ -237,10 +237,10 @@ test('rank.list：按度量排序、分页游标与总数', async () => {
   const users = [['u1', 400000], ['u2', 600000], ['u3', 500000]];
   for (const [openid, durationMs] of users) {
     const ctx = makeCtx(db, { openid });
-    await call('rank', 'rank.submit', { boardId: 'clear_time', runId: 'r1', difficulty: 1, node: 12, hp: 60, maxHp: 80, turns: 10, durationMs }, ctx);
+    await call('rank', 'rank.submit', { boardId: 'clear_time_d1', runId: 'r1', difficulty: 1, node: 12, hp: 60, maxHp: 80, turns: 10, durationMs }, ctx);
   }
   const ctx = makeCtx(db, { openid: 'u1' });
-  const page1 = await call('rank', 'rank.list', { boardId: 'clear_time', limit: 2 }, ctx);
+  const page1 = await call('rank', 'rank.list', { boardId: 'clear_time_d1', limit: 2 }, ctx);
   assert.equal(page1.code, 0);
   assert.equal(page1.data.total, 3);
   assert.equal(page1.data.items.length, 2);
@@ -248,11 +248,11 @@ test('rank.list：按度量排序、分页游标与总数', async () => {
   assert.equal(page1.data.items[1].metric, 500000);
   assert.equal(page1.data.nextCursor, '2');
 
-  const page2 = await call('rank', 'rank.list', { boardId: 'clear_time', limit: 2, cursor: '2' }, ctx);
+  const page2 = await call('rank', 'rank.list', { boardId: 'clear_time_d1', limit: 2, cursor: '2' }, ctx);
   assert.equal(page2.data.items.length, 1);
   assert.equal(page2.data.nextCursor, '');
 
-  const bad = await call('rank', 'rank.list', { boardId: 'clear_time', cursor: 'abc' }, ctx);
+  const bad = await call('rank', 'rank.list', { boardId: 'clear_time_d1', cursor: 'abc' }, ctx);
   assert.equal(bad.code, 3005);
 });
 
@@ -260,11 +260,11 @@ test('rank.self：有名次与无名次', async () => {
   const db = new FakeDb();
   const a = makeCtx(db, { openid: 'u1' });
   const b = makeCtx(db, { openid: 'u2' });
-  await call('rank', 'rank.submit', { boardId: 'clear_time', runId: 'r1', difficulty: 1, node: 12, hp: 10, maxHp: 80, turns: 12, durationMs: 500000 }, b);
-  const mine = await call('rank', 'rank.self', { boardId: 'clear_time' }, b);
+  await call('rank', 'rank.submit', { boardId: 'clear_time_d1', runId: 'r1', difficulty: 1, node: 12, hp: 10, maxHp: 80, turns: 12, durationMs: 500000 }, b);
+  const mine = await call('rank', 'rank.self', { boardId: 'clear_time_d1' }, b);
   assert.equal(mine.data.rank, 1);
   assert.equal(mine.data.total, 1);
-  const none = await call('rank', 'rank.self', { boardId: 'clear_time' }, a);
+  const none = await call('rank', 'rank.self', { boardId: 'clear_time_d1' }, a);
   assert.equal(none.data.rank, null);
 });
 
@@ -272,16 +272,16 @@ test('赛季切换：旧榜按 seasonId 可查、新榜为空', async () => {
   const db = new FakeDb();
   const admin = makeCtx(db, { openid: 'admin_openid', isAdmin: true });
   const u1 = makeCtx(db, { openid: 'u1' });
-  await call('rank', 'rank.submit', { boardId: 'clear_time', runId: 'r1', difficulty: 1, node: 12, hp: 40, maxHp: 80, turns: 10, durationMs: 420000 }, u1);
+  await call('rank', 'rank.submit', { boardId: 'clear_time_d1', runId: 'r1', difficulty: 1, node: 12, hp: 40, maxHp: 80, turns: 10, durationMs: 420000 }, u1);
   const reset = await call('admin', 'admin.seasonReset', { seasonId: '20261216' }, admin);
   assert.equal(reset.code, 0);
   assert.equal(reset.data.seasonId, '20261216');
   assert.equal(reset.data.archivedCount, 1);
 
-  const fresh = await call('rank', 'rank.list', { boardId: 'clear_time' }, u1);
+  const fresh = await call('rank', 'rank.list', { boardId: 'clear_time_d1' }, u1);
   assert.equal(fresh.data.total, 0);
 
-  const old = await core.dispatch('rank', { action: 'rank.list', boardId: 'clear_time' }, Object.assign(makeCtx(db, { openid: 'u1' }), {}));
+  const old = await core.dispatch('rank', { action: 'rank.list', boardId: 'clear_time_d1' }, Object.assign(makeCtx(db, { openid: 'u1' }), {}));
   assert.equal(old.data.total, 0);
 });
 
@@ -294,7 +294,7 @@ test('admin.banPlayer：目标不存在 1005，封禁后不可提交', async () 
   await call('profile', 'profile.get', {}, u2);
   const ban = await call('admin', 'admin.banPlayer', { openid: 'u2', days: 3, reason: 'suspicious' }, admin);
   assert.equal(ban.code, 0);
-  const submit = await call('rank', 'rank.submit', { boardId: 'clear_time', runId: 'r9', difficulty: 1, node: 12, hp: 10, maxHp: 80, turns: 8, durationMs: 300000 }, u2);
+  const submit = await call('rank', 'rank.submit', { boardId: 'clear_time_d1', runId: 'r9', difficulty: 1, node: 12, hp: 10, maxHp: 80, turns: 8, durationMs: 300000 }, u2);
   assert.equal(submit.code, 3002);
 });
 
@@ -347,7 +347,7 @@ test('rank.submitMany：提交通关榜，结果逐榜返回', async () => {
   const db = new FakeDb();
   const ctx = makeCtx(db);
   const res = await call('rank', 'rank.submitMany', {
-    boardIds: ['clear_time'],
+    boardIds: ['clear_time_d1'],
     runId: 'm1',
     difficulty: 1,
     node: 12,
@@ -360,11 +360,11 @@ test('rank.submitMany：提交通关榜，结果逐榜返回', async () => {
   assert.equal(res.code, 0);
   assert.equal(res.data.submitted, 1);
   assert.equal(res.data.failed, 0);
-  assert.deepEqual(res.data.results.map((r) => r.boardId), ['clear_time']);
+  assert.deepEqual(res.data.results.map((r) => r.boardId), ['clear_time_d1']);
   for (const r of res.data.results) assert.equal(r.accepted, true);
 
   const again = await call('rank', 'rank.submitMany', {
-    boardIds: ['clear_time'],
+    boardIds: ['clear_time_d1'],
     runId: 'm1',
     difficulty: 1,
     node: 12,
@@ -381,7 +381,7 @@ test('rank.submitMany：未知榜单独返回 3004，不影响其它榜', async 
   const db = new FakeDb();
   const ctx = makeCtx(db);
   const res = await call('rank', 'rank.submitMany', {
-    boardIds: ['nope', 'clear_time'],
+    boardIds: ['nope', 'clear_time_d1'],
     runId: 'm2',
     difficulty: 1,
     node: 12,
@@ -393,4 +393,58 @@ test('rank.submitMany：未知榜单独返回 3004，不影响其它榜', async 
   assert.equal(res.code, 0);
   assert.equal(res.data.results[0].code, 3004);
   assert.equal(res.data.results[1].accepted, true);
+});
+
+test('单一难度榜登记：clear_time_d1 + deepest_node + season_point', async () => {
+  assert.deepEqual(Object.keys(core.BOARD_DEFS), ['clear_time_d1', 'deepest_node', 'season_point']);
+  const db = new FakeDb();
+  const me = makeCtx(db, { openid: 'u8' });
+  // D1 通关时长榜
+  const d1 = await call('rank', 'rank.submit', { boardId: 'clear_time_d1', runId: 'd1', difficulty: 1, node: 12, hp: 30, maxHp: 72, turns: 30, durationMs: 900000 }, me);
+  assert.equal(d1.code, 0);
+  assert.equal(d1.data.accepted, true);
+  // 未开放难度直接拒收
+  const d2 = await call('rank', 'rank.submit', { boardId: 'clear_time_d1', runId: 'd2', difficulty: 2, node: 12, hp: 30, maxHp: 72, turns: 30, durationMs: 900000 }, me);
+  assert.equal(d2.code, 3002);
+  // 已删除的旧难度榜按未登记处理
+  const d6 = await call('rank', 'rank.submit', { boardId: 'clear_time_d6', runId: 'd6', difficulty: 1, node: 12, hp: 30, maxHp: 72, turns: 30, durationMs: 900000 }, me);
+  assert.equal(d6.code, 3004);
+  const oldBoard = await call('rank', 'rank.submit', { boardId: 'clear_time', runId: 'old', difficulty: 1, node: 12, hp: 30, maxHp: 72, turns: 30, durationMs: 900000 }, me);
+  assert.equal(oldBoard.code, 3004);
+  // 未通关不进时长榜
+  const notClear = await call('rank', 'rank.submit', { boardId: 'clear_time_d1', runId: 'nc', difficulty: 1, node: 5, hp: 30, maxHp: 72, turns: 10, durationMs: 300000 }, me);
+  assert.equal(notClear.code, 3002);
+  // 最高节点榜与赛季积分榜：一次批量提交，越大越好
+  const high = await call('rank', 'rank.submitMany', {
+    boardIds: ['deepest_node', 'season_point'],
+    runId: 'n1',
+    difficulty: 1,
+    node: 12,
+    hp: 60,
+    maxHp: 72,
+    turns: 20,
+    durationMs: 600000,
+  }, me);
+  assert.equal(high.code, 0);
+  assert.equal(high.data.failed, 0);
+  const highNode = high.data.results.find((r) => r.boardId === 'deepest_node');
+  const highPoint = high.data.results.find((r) => r.boardId === 'season_point');
+  assert.equal(highNode.accepted, true);
+  assert.equal(highNode.best, 12);
+  assert.equal(highPoint.accepted, true);
+  const low = await call('rank', 'rank.submitMany', {
+    boardIds: ['deepest_node', 'season_point'],
+    runId: 'n2',
+    difficulty: 1,
+    node: 5,
+    hp: 10,
+    maxHp: 80,
+    turns: 10,
+    durationMs: 300000,
+  }, me);
+  const lowNode = low.data.results.find((r) => r.boardId === 'deepest_node');
+  const lowPoint = low.data.results.find((r) => r.boardId === 'season_point');
+  assert.equal(lowNode.accepted, false);
+  assert.equal(lowPoint.accepted, false);
+  assert.equal(lowPoint.point < highPoint.point, true);
 });
