@@ -1,0 +1,17 @@
+# 构建产物与引擎缓存（不进版本库）
+node_modules/
+dist/
+build/
+temp/
+library/
+local/
+
+# 临时与日志
+.tmp/
+*.log
+*.tsbuildinfo
+
+# 系统/编辑器
+.DS_Store
+Thumbs.db
+desktop.ini

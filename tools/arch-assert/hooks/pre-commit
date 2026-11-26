@@ -1,0 +1,27 @@
+#!/bin/sh
+# 《逃出 Abss》提交前架构断言（T12）
+# 挂载方式：git config core.hooksPath tools/arch-assert/hooks  （见 install-hooks.ps1）
+# 只检查本次暂存的源码文件；A3 每次都跑（build + 200 局假平台）。
+# 紧急绕过：git commit --no-verify（会留痕，不允许进主干）
+
+ROOT=$(git rev-parse --show-toplevel)
+NODE_BIN=$(command -v node 2>/dev/null)
+
+if [ -z "$NODE_BIN" ]; then
+  echo "pre-commit: 没有找到 node，架构断言无法执行" >&2
+  echo "pre-commit: 请安装 Node 22+ 后重试，或用 git commit --no-verify 显式绕过" >&2
+  exit 1
+fi
+
+"$NODE_BIN" "$ROOT/tools/arch-assert/check.mjs" --staged --root "$ROOT"
+STATUS=$?
+
+if [ $STATUS -ne 0 ]; then
+  echo "" >&2
+  echo "pre-commit: 架构断言未通过，提交已拒绝。" >&2
+  echo "pre-commit: 修法是重构依赖（把平台调用下沉到 platform 适配层），不允许用 any 或反射绕过。" >&2
+  echo "pre-commit: 单条断言说明见 tools/arch-assert/FAILURE-EXAMPLES.md" >&2
+  exit 1
+fi
+
+exit 0
