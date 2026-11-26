@@ -41,6 +41,9 @@ for (const name of subs) {
 for (const name of remotes) {
   const ver = vers[name];
   const url = `${server}remote/${name}/config.${ver}.json`;
+  const script = join(dir, 'src', 'bundle-scripts', name, `index.${ver}.js`);
+  ok(existsSync(script), `远程包 ${name} 脚本留在本地 src/bundle-scripts`, existsSync(script) ? `index.${ver}.js` : '缺失（引擎回调会不返回）');
+  ok(!existsSync(join(dir, 'remote', name, `index.${ver}.js`)), `远程包 ${name} 脚本没有推到 CDN`);
   try {
     const r = await fetch(url);
     ok(r.ok, `远程包 ${name} config 可下载`, `HTTP ${r.status}`);

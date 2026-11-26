@@ -92,6 +92,23 @@ for (const name of REMOTE) {
   report.remote[name] = Math.round(dirSize(dst) / 1024);
 }
 
+/**
+ * 远程包的脚本必须留在本地：引擎适配器读远程 config 后，会 require
+ * `src/bundle-scripts/<name>/index.<ver>.js`，把它一起推到 CDN 会导致回调永远不返回（真机表现为超时）。
+ */
+for (const name of REMOTE) {
+  const bundleDir = join(remRoot, name);
+  if (!existsSync(bundleDir)) continue;
+  const scriptsDir = join(buildDir, 'src', 'bundle-scripts', name);
+  mkdirSync(scriptsDir, { recursive: true });
+  for (const f of readdirSync(bundleDir)) {
+    if (/^index\..*\.js$/.test(f) || f === 'index.js') {
+      move(join(bundleDir, f), join(scriptsDir, f));
+      console.log(`[postprocess] ${name} 脚本留在本地 src/bundle-scripts/${name}/${f}`);
+    }
+  }
+}
+
 // 2. game.json 声明分包
 const gameJsonPath = join(buildDir, 'game.json');
 const gameJson = JSON.parse(readFileSync(gameJsonPath, 'utf8'));
