@@ -155,10 +155,14 @@ export class GameEntry extends Component {
     private buildHud(): void {
         const canvas = this.node.scene?.getChildByName('Canvas');
         const host = canvas ?? this.node;
-        // 以 Canvas 自身尺寸为准（设计分辨率和 view 可视区不一定一致）
+        // 必须用 view 的可视区，不能用 Canvas 的 UITransform：
+        // 构建包里 Canvas 仍是编辑器里的 1280×2842，而运行时 FIXED_WIDTH 后可视区只有 720×1599，
+        // 按 Canvas 尺寸摆会把顶部日志和底部按钮全推到屏幕外（0.1.14 真机黑屏即此因）。
+        const vs = view.getVisibleSize();
+        const w = vs.width;
+        const h = vs.height;
         const nodeId = host.getComponent(UITransform);
-        const w = nodeId?.width ?? view.getVisibleSize().width;
-        const h = nodeId?.height ?? view.getVisibleSize().height;
+        this.log(`HUD 尺寸 ${Math.round(w)}x${Math.round(h)}（Canvas 实际 ${Math.round(nodeId?.width ?? 0)}x${Math.round(nodeId?.height ?? 0)}）`);
 
         // 深色底板：模拟器/真机上纯黑清屏时也能看清文字
         const panel = new Node('HudBg');
@@ -178,7 +182,7 @@ export class GameEntry extends Component {
         host.addChild(node);
         const ui = node.addComponent(UITransform);
         ui.setAnchorPoint(0.5, 1);
-        ui.setContentSize(w - 60, h - 120);
+        ui.setContentSize(w - 60, h - 220);
         node.setPosition(0, h / 2 - 20);
 
         const label = node.addComponent(Label);

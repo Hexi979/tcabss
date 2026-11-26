@@ -61,7 +61,9 @@ export class BattleView {
   }
 
   constructor(parent: Node, private readonly onExit: () => void) {
-    this.root = makePanel(parent, 'BattleRoot', 0, 0, W, H, new Color(18, 22, 30, 255));
+    // 背景铺满真实可视区（FIXED_WIDTH 后高度常大于 1280，否则底部会露出 HUD）
+    const bgH = Math.max(H, view.getVisibleSize().height);
+    this.root = makePanel(parent, 'BattleRoot', 0, 0, W, bgH, new Color(18, 22, 30, 255));
     this.battle = new Battle({ enemies: DEMO_ENEMIES, deck: STARTER_DECK, seed: Date.now() % 100000 });
     this.trace(`开局 手牌=${this.battle.state.hand.length} 能量=${this.battle.state.energy} 玩家血=${this.battle.state.playerHp}`);
 
