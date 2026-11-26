@@ -129,7 +129,9 @@ if (existsSync(remoteDir)) {
     ...(baseUrl ? ['--base', baseUrl] : []),
     '--version', bundleVer,
   ]);
-  if (flag('deploy')) {
+  // 默认部署远程包：每次构建生成的 config.<ver>.json 版本号都会变，
+  // 只构建不部署会让真机请求 404 并回退主包（0.1.9/0.1.19 各踩一次）。--skip-deploy 可跳过。
+  if (baseUrl && !flag('skip-deploy')) {
     if (!baseUrl) {
       console.error('[pipeline] --deploy 需要同时给 --base-url');
       process.exit(1);

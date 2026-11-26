@@ -131,7 +131,7 @@
     "hasAlpha": true,
     "redirect": "d28d57e0-18ef-4b94-8006-b95ecae8e735@6c48a",
     "compressSettings": {
-      "useCompressTexture": true,
+      "useCompressTexture": false,
       "presetId": "3c3c8a8a1b2c3d4e5f60718293040506"
     }
   }

@@ -55,3 +55,45 @@ node tools/art-pack-check.mjs --assets assets
 - A1 实排见 `G:\Xcx\逃出Abss-A1图集切图示意稿.png`：1024 画布上按真实坐标排好 31 件，附编号索引（名称 / 尺寸 / 九宫格边距 / 模块 / 用途），可直接当外包画稿 brief。
 - A2 合并与微调：22 件原需 2.09 个 1024 画布，改为 18 件——3 张「选中态卡框」与 1 张重复衬底光由代码合成（常态卡框 + 灰度光效着色），其余按 0.70 微调，卡框 246×350，占画布 67.8%，体积仍 256KB。
 - A4 无需缩放：20 件占 512 画布 73.9%，实排通过。三张示意稿均标注了装包校核数据与交付要点。
+
+## 七、真实美术落地记录（185 件已全部替换）
+
+- 卡面 32 张：`p1/card/start`、`p1/card/normal`、`p2/card/special`，统一 512×512 RGB，无文字、无边框，供 A2 卡框叠加。S2/S3 由 S1、S5/S6 由 S4 派生，保证磨损与锈蚀变体同底。
+- 敌人 12 张：`p2/enemy/normal`（01–06、10、11）、`remote/enemy/elite`（07/08/09/12），1024×1024 RGBA 透明底，主体高 840px、脚底基线 y=990、面向左。
+- 背景 3 张：`main/bg/bg_title.png` 750×1334、`p2/bg/map_bg.png` 750×1334、`p2/bg/camp_fire_bg.png` 640×480。
+- UI 141 张：126 图集件 + 3 散图 + 12 小图标，程序化渲染（4× 超采样后降采样），九宫格拉伸区与 `art-pack.json` 的 inset 严格对应，可按 9-slice 任意拉伸不变形。
+- 重出 UI：`python tools/render-ui-kit.py`（会跳过三张背景与标题字标，避免被面板覆盖）。
+- 校验：`node tools/art-pack-check.mjs --assets assets` 全绿，185 件，四包 9259KB（main 1132 / p1 2616 / p2 3655 / remote 1856）。
+- 预览稿：`G:\Xcx\总览-卡面32张.png`、`总览-敌人12张.png`、`总览-UI切图141张.png`、`预览-首屏拼版.png`。
+
+## 八、.meta 已批量生成（3.8.8 实机验证通过）
+
+**做了什么**
+
+- 40 张 `_9s` 切图：SpriteFrame 的 `borderTop/Right/Bottom/Left` 按 json 的 `nine`（上,右,下,左）写入，`trimType` 置 `none`（自动裁边会吃掉九宫格留白，导致拉伸错位）。
+- 6 个自动图集：`A1_ui_common.pac` … `A6_result_dialog.pac` + 对应 `.pac.meta`，`importer: auto-atlas`，`ver 1.0.8`，打包参数为 `algorithm MaxRects / padding 2 / allowRotation false / filterUnused false / powerOfTwo true（A3 为 false，768 非 2 的幂）/ textureSetting clamp-to-edge`。
+- 4 个 Asset Bundle：`main / p1 / p2 / remote` 目录 meta 写入 `isBundle: true`、`bundleName`、`priority 1–4`、`compressionType merge_dep`、`isRemote`（仅 remote 为 true）。
+
+**关键两点**
+
+1. `filterUnused` 必须关。默认 true 时构建会把「没有被任何预制体 / 场景引用」的帧剔掉，本项目 UI 还没接进预制体，开着会导致图集出包只剩零星几帧。
+2. 3.8.8 的打包参数写在 **`.pac.meta` 的 `userData`** 里，`.pac` 文件本身是空壳（`spriteFrames` 由编辑器生成）。想改图集参数就改 meta，改 `.pac` 里的 `packSettings` 不会生效。
+
+**复现与校验**
+
+```powershell
+python tools/set-metas.py        # 九宫格 + Bundle（幂等）
+python tools/make-auto-atlases.py  # 生成 6 个 .pac / .pac.meta（已存在则不覆盖）
+python tools/fix-atlas-meta.py   # 校正图集打包参数（幂等）
+python tools/check-metas.py      # 与 art-pack.json 逐项比对，exit 1 阻断
+```
+
+已跑通：`check-metas.py` 全绿，`art-pack-check.mjs` 全绿（185 件、四包 9259KB）。改动前的 meta 原件备份在 `G:\Xcx\_meta_backup_20261126`，要回退直接覆盖回去。
+
+## 九、构建校验结论（web-mobile 实测）
+
+- 必须带构建参数 `packAutoAtlas=true`（构建面板勾「自动图集」）。不带时图集资源在，但**不合图**，碎图照旧单独出包。
+- 图集放在 Bundle 目录里时，3.8 默认会「图集 + 原始碎图」双份打包；`.pac.meta` 必须开 `removeTextureInBundle=true`、`removeImageInBundle=true`，`filterUnused` 保持 false（UI 未接预制体时勾上会得到空图集）。
+- 实测：6 图集合成 126 帧，A1 1024² / A2 1024² / A3 606×472（≤768）/ A4 512² / A5 1024² / A6 1024²，PNG 合计 569KB；九宫格以 `capInsets` 保留（如 26,36,36,26 对应 上36 右36 下26 左26）。
+- 四包（web-mobile，未压缩）：main 2155 / p1 8388 / p2 10477 / remote 2810 KB。与预算表的 ASTC 口径不可直接比较，需再跑一次带压缩纹理的 wechatgame。
+- 一键脚本：`pwsh -File tools/build-webmobile.ps1 -Clean`；详细报告见 `G:\Xcx\逃出Abss-构建校验报告-web-mobile.md`。

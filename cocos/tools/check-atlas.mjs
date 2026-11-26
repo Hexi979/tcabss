@@ -85,6 +85,41 @@ function relativeName(p) {
   return p.split('assets')[1]?.replace(/^\\+/, '') || p;
 }
 
+// 除图集外，所有普通贴图也不能开 compressTexture：3.8.8 会同时出 jpg+pkm+pvr，包体翻倍
+// （art/remote 的 6 张背景图曾因此多出 3MB，check-atlas 原先只查 6 个 .pac 没拦住）
+const texProblems = [];
+function scanTextures(dir) {
+  if (!existsSync(dir)) return;
+  for (const ent of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, ent.name);
+    if (ent.isDirectory()) {
+      scanTextures(full);
+      continue;
+    }
+    if (!ent.name.endsWith('.png.meta')) continue;
+    let meta;
+    try {
+      meta = JSON.parse(readFileSync(full, 'utf8'));
+    } catch {
+      continue;
+    }
+    const cs = meta?.userData?.compressSettings;
+    if (cs?.useCompressTexture === true) {
+      texProblems.push(relativeName(full));
+      if (fix) {
+        cs.useCompressTexture = false;
+        writeFileSync(full, JSON.stringify(meta, null, 2), 'utf8');
+      }
+    }
+  }
+}
+if (!COMPRESS_PRESET.textureCompress) scanTextures(artDir);
+if (texProblems.length && !fix) {
+  console.error(`[atlas] ${texProblems.length} 张普通贴图仍开着 compressTexture（会出三格式）`);
+  for (const p of texProblems.slice(0, 6)) console.error(`  - ${p}`);
+  process.exit(1);
+}
+
 if (fix) {
   console.log(`[atlas] 已按压缩预设修正 ${checked.length} 个图集 meta（改后需重新导入/构建）`);
 } else {

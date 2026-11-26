@@ -1344,7 +1344,7 @@
         18,
         220
       ],
-      "nine": "10,10,10,10",
+      "nine": "10,8,10,8",
       "format": "PNG·不透明",
       "kb": null,
       "priority": "P1",
@@ -1830,7 +1830,7 @@
         600,
         32
       ],
-      "nine": "16,16,16,16",
+      "nine": "15,15,15,15",
       "format": "PNG·不透明",
       "kb": null,
       "priority": "P0",
@@ -1848,7 +1848,7 @@
         580,
         20
       ],
-      "nine": "10,10,10,10",
+      "nine": "9,9,9,9",
       "format": "PNG·不透明",
       "kb": null,
       "priority": "P0",
@@ -2453,8 +2453,8 @@
       "id": "map_bg",
       "kind": "ui",
       "file": "map_bg.png",
-      "pkg": "p2",
-      "dir": "p2/bg",
+      "pkg": "remote",
+      "dir": "remote/bg",
       "atlas": null,
       "size": [
         750,
@@ -2597,8 +2597,8 @@
       "id": "camp_fire_bg",
       "kind": "ui",
       "file": "camp_fire_bg.png",
-      "pkg": "p2",
-      "dir": "p2/bg",
+      "pkg": "remote",
+      "dir": "remote/bg",
       "atlas": null,
       "size": [
         640,
