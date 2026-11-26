@@ -65,7 +65,7 @@ export class BattleView {
     const bgH = Math.max(H, view.getVisibleSize().height);
     this.root = makePanel(parent, 'BattleRoot', 0, 0, W, bgH, new Color(18, 22, 30, 255));
     this.battle = new Battle({ enemies: DEMO_ENEMIES, deck: STARTER_DECK, seed: Date.now() % 100000 });
-    this.trace(`开局 手牌=${this.battle.state.hand.length} 能量=${this.battle.state.energy} 玩家血=${this.battle.state.playerHp}`);
+    this.trace(`开局 手牌=${this.battle.state.hand.length} 能量=${this.battle.state.player.energy} 玩家血=${this.battle.state.player.hp}`);
 
     this.title = makeLabel(this.root, 'Title', 0, H / 2 - 60, 640, 60, 30);
     this.logLabel = makeLabel(this.root, 'Log', 0, 20, 640, 260, 20, new Color(150, 220, 190, 255));
@@ -115,7 +115,7 @@ export class BattleView {
     }
     const r = this.battle.selectZone(zone);
     const s = this.battle.state;
-    this.trace(`点区 ${zone + 1} 牌=${card?.name ?? '无'} ok=${r.ok}${r.reason ? ` 原因=${r.reason}` : ''} 能量=${s.energy} 阶段=${s.phase} 敌血=${s.enemies.map((e) => e.hp).join('/')}`);
+    this.trace(`点区 ${zone + 1} 牌=${card?.name ?? '无'} ok=${r.ok}${r.reason ? ` 原因=${r.reason}` : ''} 能量=${s.player.energy} 阶段=${s.phase} 敌血=${s.enemies.map((e) => e.hp).join('/')}`);
     this.refresh();
   }
 
@@ -123,7 +123,7 @@ export class BattleView {
     const r = this.battle.selectCard(index);
     const s = this.battle.state;
     const card = s.hand[index];
-    this.trace(`点牌 #${index} ${card?.name ?? '空'} ok=${r.ok}${r.reason ? ` 原因=${r.reason}` : ''} 选中=${s.selection.handIndex} 能量=${s.energy}`);
+    this.trace(`点牌 #${index} ${card?.name ?? '空'} ok=${r.ok}${r.reason ? ` 原因=${r.reason}` : ''} 选中=${s.selection.handIndex} 能量=${s.player.energy}`);
     this.refresh();
   }
 
@@ -131,7 +131,7 @@ export class BattleView {
     if (this.battle.state.phase !== 'player') return;
     const r = this.battle.endTurn();
     const s = this.battle.state;
-    this.trace(`结束回合 ok=${r.ok} 回合=${s.turn} 玩家血=${s.playerHp} 护甲=${s.playerArmor} 敌血=${s.enemies.map((e) => e.hp).join('/')} 阶段=${s.phase}`);
+    this.trace(`结束回合 ok=${r.ok} 回合=${s.turn} 玩家血=${s.player.hp} 护甲=${s.player.armor} 敌血=${s.enemies.map((e) => e.hp).join('/')} 阶段=${s.phase}`);
     this.refresh();
   }
 
@@ -177,7 +177,7 @@ export class BattleView {
     if (s.phase !== this.lastPhase) {
       this.lastPhase = s.phase;
       if (s.phase === 'victory' || s.phase === 'defeat') {
-        this.trace(`${s.phase === 'victory' ? '胜利' : '失败'} 回合=${s.turn} 玩家血=${s.playerHp} endReason=${s.endReason}`);
+        this.trace(`${s.phase === 'victory' ? '胜利' : '失败'} 回合=${s.turn} 玩家血=${s.player.hp} endReason=${s.endReason}`);
       }
     }
     this.rebuildHand();
