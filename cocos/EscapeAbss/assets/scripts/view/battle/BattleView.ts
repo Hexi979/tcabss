@@ -54,10 +54,16 @@ export class BattleView {
   private zoneLabels: Label[] = [];
   private handRoot: Node;
   private endTurnLabel: Label;
+  private lastPhase: string = '';
+
+  private trace(msg: string): void {
+    console.log(`[battle] ${msg}`);
+  }
 
   constructor(parent: Node, private readonly onExit: () => void) {
     this.root = makePanel(parent, 'BattleRoot', 0, 0, W, H, new Color(18, 22, 30, 255));
     this.battle = new Battle({ enemies: DEMO_ENEMIES, deck: STARTER_DECK, seed: Date.now() % 100000 });
+    this.trace(`开局 手牌=${this.battle.state.hand.length} 能量=${this.battle.state.energy} 玩家血=${this.battle.state.playerHp}`);
 
     this.title = makeLabel(this.root, 'Title', 0, H / 2 - 60, 640, 60, 30);
     this.logLabel = makeLabel(this.root, 'Log', 0, 20, 640, 260, 20, new Color(150, 220, 190, 255));
@@ -100,25 +106,30 @@ export class BattleView {
 
   private tapZone(zone: number): void {
     const card = this.battle.selectedCard;
-    if (!card) {
-      this.battle.selectZone(zone); // 会给“先点一张手牌”的提示
-    } else if (card.target === 'enemy') {
-      this.battle.selectZone(zone);
-    } else {
+    if (card && card.target !== 'enemy') {
       // 技能牌不需要选区：忽略这次点按，牌仍保持选中
+      this.trace(`点区 ${zone + 1} 被忽略：${card.name} 是技能牌，无需选区`);
       return;
     }
+    const r = this.battle.selectZone(zone);
+    const s = this.battle.state;
+    this.trace(`点区 ${zone + 1} 牌=${card?.name ?? '无'} ok=${r.ok}${r.reason ? ` 原因=${r.reason}` : ''} 能量=${s.energy} 阶段=${s.phase} 敌血=${s.enemies.map((e) => e.hp).join('/')}`);
     this.refresh();
   }
 
   private tapCard(index: number): void {
-    this.battle.selectCard(index);
+    const r = this.battle.selectCard(index);
+    const s = this.battle.state;
+    const card = s.hand[index];
+    this.trace(`点牌 #${index} ${card?.name ?? '空'} ok=${r.ok}${r.reason ? ` 原因=${r.reason}` : ''} 选中=${s.selection.handIndex} 能量=${s.energy}`);
     this.refresh();
   }
 
   private endTurn(): void {
     if (this.battle.state.phase !== 'player') return;
-    this.battle.endTurn();
+    const r = this.battle.endTurn();
+    const s = this.battle.state;
+    this.trace(`结束回合 ok=${r.ok} 回合=${s.turn} 玩家血=${s.playerHp} 护甲=${s.playerArmor} 敌血=${s.enemies.map((e) => e.hp).join('/')} 阶段=${s.phase}`);
     this.refresh();
   }
 
@@ -161,6 +172,12 @@ export class BattleView {
 
     this.logLabel.string = s.log.slice(-8).join('\n');
     this.endTurnLabel.string = s.phase === 'player' ? '结束回合' : s.phase === 'victory' ? '胜利 · 退出' : '失败 · 退出';
+    if (s.phase !== this.lastPhase) {
+      this.lastPhase = s.phase;
+      if (s.phase === 'victory' || s.phase === 'defeat') {
+        this.trace(`${s.phase === 'victory' ? '胜利' : '失败'} 回合=${s.turn} 玩家血=${s.playerHp} endReason=${s.endReason}`);
+      }
+    }
     this.rebuildHand();
   }
   destroy(): void {
