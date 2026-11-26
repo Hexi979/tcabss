@@ -120,7 +120,9 @@ const projectConfigPath = join(buildDir, 'project.config.json');
 if (existsSync(projectConfigPath)) {
   const cfg = JSON.parse(readFileSync(projectConfigPath, 'utf8'));
   cfg.packOptions = cfg.packOptions || {};
-  const ignore = (cfg.packOptions.ignore || []).filter((rule) => !/^remote\//.test(rule.value || ''));
+  const ignore = (cfg.packOptions.ignore || []).filter(
+    (rule) => !(rule && ((rule.type === 'folder' && rule.value === 'remote') || (rule.type === 'file' && /^remote\//.test(rule.value || '')))),
+  );
   cfg.packOptions.ignore = ignore.concat([
     { type: 'folder', value: 'remote' },
     { type: 'file', value: 'remote/manifest.json' },
