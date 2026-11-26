@@ -8,7 +8,7 @@
   "userData": {
     "isBundle": true,
     "bundleName": "art-remote",
-    "priority": 1,
+    "priority": 4,
     "compressionType": "merge_dep",
     "isRemote": true
   }

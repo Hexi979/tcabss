@@ -86,15 +86,16 @@ for (const f of [...configs].sort((a, b) => a.rel.localeCompare(b.rel))) {
 }
 const assetVersion = hash.digest('hex').slice(0, 10);
 
-// 图集是否真正合进包：CLI 构建不会像编辑器那样生成 Atlas，需要提前在编辑器 import
+// 图集是否真正合进包：构建后各 bundle 的 config 出现 cc.SpriteAtlas 类型或 packs 分组即为已合图
 let atlasPacked = false;
 try {
-  for (const f of configs.filter((c) => /config\..*\.json$/.test(c.rel))) {
-    if (readFileSync(join(buildDir, f.rel), 'utf8').includes('sprite-atlas')) { atlasPacked = true; break; }
+  for (const f of configs.filter((c) => /config(\..*)?\.json$/.test(c.rel))) {
+    const text = readFileSync(join(buildDir, f.rel), 'utf8');
+    if (text.includes('cc.SpriteAtlas') || text.includes('"packs"')) { atlasPacked = true; break; }
   }
 } catch { /* 忽略 */ }
 if (!atlasPacked) {
-  console.warn('[pipeline] ⚠ 图集未合并：构建产物里没有 sprite-atlas，.pac 只在编辑器 import 后才会真正合图');
+  console.warn('[pipeline] ⚠ 图集未合并：构建产物里没有 cc.SpriteAtlas，.pac 需要先在编辑器导入一次才会真正合图');
 }
 
 // 写入 settings 与 version.json，供客户端/发布脚本读取

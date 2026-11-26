@@ -6,9 +6,9 @@
   "files": [],
   "subMetas": {},
   "userData": {
-    "isBundle": false,
-    "bundleName": "",
-    "priority": 2,
+    "isBundle": true,
+    "bundleName": "art-main",
+    "priority": 1,
     "compressionType": "merge_dep",
     "isRemote": false
   }

@@ -54,6 +54,10 @@ for (const atlas of Object.values(pack.atlases || {})) {
   }
   if (u.format !== COMPRESS_PRESET.atlas.format) errors.push(`format=${u.format}`);
   if (u.quality !== COMPRESS_PRESET.atlas.quality) errors.push(`quality=${u.quality}`);
+  const wantCompress = COMPRESS_PRESET.textureCompress;
+  if (u.compressSettings?.useCompressTexture !== wantCompress) {
+    errors.push(`useCompressTexture=${u.compressSettings?.useCompressTexture} 应为 ${wantCompress}`);
+  }
 
   if (errors.length) problems.push(`${atlas.name}: ${errors.join('；')}`);
   if (fix) {
@@ -66,6 +70,7 @@ for (const atlas of Object.values(pack.atlases || {})) {
     u.removeImageInBundle = COMPRESS_PRESET.atlas.removeImageInBundle;
     u.format = COMPRESS_PRESET.atlas.format;
     u.quality = COMPRESS_PRESET.atlas.quality;
+    u.compressSettings = { ...(u.compressSettings || {}), useCompressTexture: COMPRESS_PRESET.textureCompress };
     meta.userData = u;
     writeFileSync(metaPath, JSON.stringify(meta, null, 2), 'utf8');
   }

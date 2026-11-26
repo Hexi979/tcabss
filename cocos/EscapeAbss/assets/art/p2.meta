@@ -8,7 +8,7 @@
   "userData": {
     "isBundle": true,
     "bundleName": "art-p2",
-    "priority": 2,
+    "priority": 3,
     "compressionType": "merge_dep",
     "isRemote": false
   }
