@@ -157,3 +157,21 @@ test('缓存索引说命中但本地已失效：自动清索引并重新拉取',
   assert.equal(calls.filter((c) => c.kind === 'remote').length, 2);
   assert.equal(store.data['art-remote'].version, '6633e');
 });
+test('并发 preload 同一节点：每个包只 loadBundle 一次', async () => {
+  const calls: string[] = [];
+  const host: IBundleHost = {
+    async loadSubpackage(name) {
+      calls.push(name);
+      await new Promise((r) => setTimeout(r, 5));
+    },
+    async loadRemote(name) {
+      calls.push(name);
+    },
+    async loadBuiltin(name) {
+      calls.push(name);
+    },
+  };
+  const loader = new BundleLoader({ host, store: memoryStore(), specs: SPECS });
+  await Promise.all([loader.preloadForNode(0), loader.preloadForNode(0)]);
+  assert.deepEqual(calls, ['art-main', 'art-p1'], '并发调用不应重复加载');
+});

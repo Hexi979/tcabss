@@ -51,6 +51,8 @@ export class BundleLoader {
   private readonly log: (...args: any[]) => void;
   private readonly states = new Map<string, BundleState>();
   private readonly events: BundleEvent[] = [];
+  /** 同一个包正在加载时复用同一个 Promise，杜绝并发 preload 各自 loadBundle 一次 */
+  private readonly inflight = new Map<string, Promise<BundleEvent>>();
 
   constructor(opts: BundleLoaderOptions) {
     this.host = opts.host;
@@ -89,7 +91,15 @@ export class BundleLoader {
     return e;
   }
 
-  private async loadOne(spec: BundleSpec): Promise<BundleEvent> {
+  private loadOne(spec: BundleSpec): Promise<BundleEvent> {
+    const running = this.inflight.get(spec.name);
+    if (running) return running;
+    const p = this.doLoad(spec).finally(() => this.inflight.delete(spec.name));
+    this.inflight.set(spec.name, p);
+    return p;
+  }
+
+  private async doLoad(spec: BundleSpec): Promise<BundleEvent> {
     const started = Date.now();
     // 先占位，避免节点 0 与节点 3 并发 preload 时同一个包被 loadBundle 两次
     this.states.set(spec.name, 'loading');
