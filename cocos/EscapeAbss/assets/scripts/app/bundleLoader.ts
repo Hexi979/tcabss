@@ -158,6 +158,8 @@ export class BundleLoader {
 /** 默认分段方案：与 assets/art/ARTPACK.md 的加载时机一致 */
 export function defaultBundleSpecs(baseUrl: string, versions: Record<string, string> = {}): BundleSpec[] {
   return [
+    // 首屏 UI 与通用控件，启动即需要；放在独立分包只为把主包压回 1.85MB
+    { name: 'art-main', kind: 'subpackage', fromNode: 0, version: versions['art-main'] },
     { name: 'art-p1', kind: 'subpackage', fromNode: 0, version: versions['art-p1'] },
     { name: 'art-p2', kind: 'subpackage', fromNode: 4, version: versions['art-p2'] },
     // 版本号缺失时不要瞎填：交给引擎按自己的 settings 拼 config.<ver>.json

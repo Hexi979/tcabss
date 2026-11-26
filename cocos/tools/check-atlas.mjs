@@ -86,7 +86,7 @@ if (fix) {
 } else {
   for (const c of checked) console.log(`${c.ok ? '✓' : '✗'} ${c.name}${c.ok ? '' : `  ${c.errors.join('；')}`}`);
 }
-if (problems.length) {
+if (problems.length && !fix) {
   console.error(`[atlas] ${problems.length} 个图集不符合预设`);
   process.exit(1);
 }

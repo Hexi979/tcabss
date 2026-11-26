@@ -24,7 +24,7 @@ const arg = (n, d) => {
 const projectRoot = resolve(here, '..');
 const buildDir = resolve(projectRoot, arg('dir', 'build/wechatgame'));
 const baseUrl = arg('base-url', '').replace(/\/+$/, '');
-const SUBPACKAGES = ['art-p1', 'art-p2'];
+const SUBPACKAGES = ['art-main', 'art-p1', 'art-p2'];
 const REMOTE = ['art-remote'];
 
 function move(src, dst) {

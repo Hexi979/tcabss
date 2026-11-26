@@ -138,7 +138,7 @@ export class GameEntry extends Component {
             store: new LocalVersionStore(),
             specs: defaultBundleSpecs(baseUrl, vers),
         });
-        this.log(`资源包 远程根 ${baseUrl || '（未配置，走本地）'} · 分包版本 p1=${vers['art-p1'] ?? '-'} p2=${vers['art-p2'] ?? '-'} · 远程 v${vers['art-remote'] ?? '-'}`);
+        this.log(`资源包 远程根 ${baseUrl || '（未配置，走本地）'} · 分包版本 main=${vers['art-main'] ?? '-'} p1=${vers['art-p1'] ?? '-'} p2=${vers['art-p2'] ?? '-'} · 远程 v${vers['art-remote'] ?? '-'}`);
     }
 
     private async preloadBundles(node: number): Promise<void> {

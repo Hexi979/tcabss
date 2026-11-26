@@ -222,6 +222,18 @@ export class CloudConflictError extends CloudError {
   }
 }
 
+/** 与服务端 BOARD_DEFS 一一对应：只保留通关时长榜（D1） */
 export const BOARD = {
-  clearTime: 'clear_time',
+  clearTime: (difficulty: number) => `clear_time_d${difficulty}`,
+  clearTimes: ['clear_time_d1'],
+  deepestNode: 'deepest_node',
+  seasonPoint: 'season_point',
+  all: ['clear_time_d1'],
+  /** 当前实际提交的榜（只保留通关时长榜） */
+  submit: ['clear_time_d1'],
 } as const;
+
+/** 一局固定提交的榜：D1 通关才提交通关时长榜，其余情况不提交 */
+export function boardsForRun(difficulty: number, cleared: boolean): string[] {
+  return cleared && difficulty === 1 ? [...BOARD.submit] : [];
+}

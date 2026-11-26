@@ -24,8 +24,8 @@
     "paddingBleed": true,
     "filterUnused": false,
     "compressSettings": {
-      "useCompressTexture": true,
-      "presetId": "6a6a5b5b1c2d3e4f5061728394a5b6c7"
+      "useCompressTexture": false,
+      "presetId": "3c3c5b5b1c2d3e4f5061728394050607"
     },
     "textureSetting": {
       "wrapModeS": "clamp-to-edge",
