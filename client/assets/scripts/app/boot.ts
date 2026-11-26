@@ -36,6 +36,8 @@ export interface BootDeps {
   ping?: () => Promise<{ serverTime: number; seasonId: string; configVersion: string }>;
   /** 缓存多久内直接开局、云端校验放后台；默认 30 分钟，0 表示不启用 */
   cacheTtlMs?: number;
+  /** boot.get 失败后的重试间隔，默认 800ms；0 表示不等待（测试用） */
+  retryDelayMs?: number;
   log?: (...args: any[]) => void;
 }
 
@@ -60,7 +62,10 @@ export class BootService {
         return res;
       }
 
-      const payload = await this.deps.boot();
+      const payload = await this.fetchBootWithRetry(log);
+      if (!payload) {
+        return this.fromFallback(undefined, undefined, started, '启动接口不可用（限流或网络异常）');
+      }
       log(`[boot] boot.get ok season=${payload.seasonId} version=${payload.config ? payload.config.version : '-'}`);
       if (!payload.config) {
         return this.fromFallback(payload.seasonId, payload.serverTime, started, '远端没有已发布配置');
@@ -98,6 +103,29 @@ export class BootService {
     this.deps.cache.save({ version: manifest.version, hash: manifest.hash, payload, savedAt: now(), seasonId });
     log(`[boot] 拉取配置 ${manifest.version} (${payload.length}B)`);
     return this.finish('remote', manifest.version, manifest.hash, payload, seasonId, serverTime, started);
+  }
+
+  /**
+   * boot.get 失败先退避重试一次；仍失败返回 null，交给 fromFallback 吃缓存/随包配置。
+   * 真机踩过：连续快速重开触发云函数“请求过于频繁”，一次失败就把整个开局流程中断。
+   */
+  private async fetchBootWithRetry(log: (...args: any[]) => void): Promise<BootPayload | null> {
+    const boot = this.deps.boot!;
+    let lastError = '';
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        return await boot();
+      } catch (e: any) {
+        lastError = String(e?.message ?? e);
+        if (attempt === 0) {
+          const wait = this.deps.retryDelayMs === undefined ? 800 : this.deps.retryDelayMs;
+          log(`[boot] boot.get 第 1 次失败：${lastError}，${wait}ms 后重试`);
+          if (wait > 0) await sleep(wait);
+        }
+      }
+    }
+    log(`[boot] boot.get 重试仍失败：${lastError}`);
+    return null;
   }
 
   /** 后台校验：不阻塞首屏，失败只记日志；拉到新版本就刷缓存，下次启动生效 */
@@ -171,6 +199,10 @@ export class BootService {
 
 function now(): number {
   return typeof Date !== 'undefined' ? Date.now() : 0;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 const DEFAULT_CACHE_TTL = 30 * 60 * 1000;

@@ -1,0 +1,152 @@
+{
+  "generatedAt": "2026-11-26T20:49:40.320Z",
+  "gitRev": "a3e645b",
+  "buildDir": "EscapeAbss/build/wechatgame-t33",
+  "budgets": {
+    "mainWarnMb": 3.6,
+    "mainBlockMb": 4
+  },
+  "status": "ok",
+  "main": {
+    "bytes": 1961513,
+    "mb": 1.87
+  },
+  "subpackages": [
+    {
+      "name": "art-main",
+      "bytes": 3177698,
+      "mb": 3.03
+    },
+    {
+      "name": "art-p1",
+      "bytes": 6779226,
+      "mb": 6.47
+    },
+    {
+      "name": "art-p2",
+      "bytes": 12213772,
+      "mb": 11.65
+    }
+  ],
+  "subTotalMb": 21.14,
+  "totalMb": 23.01,
+  "remote": {
+    "bytes": 7986073,
+    "mb": 7.62
+  },
+  "topFiles": [
+    {
+      "path": "subpackages/art-main/native/fd/fd7ed2f2-cbe1-4802-85b5-d9589720a2b3.ac62c.pvr",
+      "kb": 2048.1,
+      "package": "art-main"
+    },
+    {
+      "path": "cocos-js/cc.ac4fe.js",
+      "kb": 1490.1,
+      "package": "main"
+    },
+    {
+      "path": "subpackages/art-p2/native/0f/0f505127-6a94-41e4-b3dd-e8d1d0f305d9.f95e3.pvr",
+      "kb": 512.1,
+      "package": "art-p2"
+    },
+    {
+      "path": "subpackages/art-p2/native/29/29c3f1eb-4e03-44e4-a93c-017ada592031.a6a2a.pvr",
+      "kb": 512.1,
+      "package": "art-p2"
+    },
+    {
+      "path": "subpackages/art-p2/native/3c/3c35c772-e6aa-4dc9-973d-f692f3477693.d303c.pvr",
+      "kb": 512.1,
+      "package": "art-p2"
+    },
+    {
+      "path": "subpackages/art-p2/native/47/470bd3cd-592f-4a31-bdad-6d30488eddf8.d9e49.pvr",
+      "kb": 512.1,
+      "package": "art-p2"
+    },
+    {
+      "path": "subpackages/art-p2/native/48/48483b87-3a13-4978-9cba-8a09a225e0b9.99ed2.pvr",
+      "kb": 512.1,
+      "package": "art-p2"
+    },
+    {
+      "path": "subpackages/art-p2/native/6f/6f03d218-36b3-4030-9221-3bd6d8148fa4.644af.pvr",
+      "kb": 512.1,
+      "package": "art-p2"
+    },
+    {
+      "path": "subpackages/art-p2/native/87/871d043f-bc26-45b9-8e06-26f6d6e32eed.ad83f.pvr",
+      "kb": 512.1,
+      "package": "art-p2"
+    },
+    {
+      "path": "subpackages/art-p2/native/9c/9c160b3c-29d4-47ca-a79f-748d06ea9c45.26aa5.pvr",
+      "kb": 512.1,
+      "package": "art-p2"
+    },
+    {
+      "path": "subpackages/art-p2/native/0f/0f505127-6a94-41e4-b3dd-e8d1d0f305d9.f95e3.pkm",
+      "kb": 512,
+      "package": "art-p2"
+    },
+    {
+      "path": "subpackages/art-p2/native/29/29c3f1eb-4e03-44e4-a93c-017ada592031.a6a2a.pkm",
+      "kb": 512,
+      "package": "art-p2"
+    },
+    {
+      "path": "subpackages/art-p2/native/3c/3c35c772-e6aa-4dc9-973d-f692f3477693.d303c.pkm",
+      "kb": 512,
+      "package": "art-p2"
+    },
+    {
+      "path": "subpackages/art-p2/native/47/470bd3cd-592f-4a31-bdad-6d30488eddf8.d9e49.pkm",
+      "kb": 512,
+      "package": "art-p2"
+    },
+    {
+      "path": "subpackages/art-p2/native/48/48483b87-3a13-4978-9cba-8a09a225e0b9.99ed2.pkm",
+      "kb": 512,
+      "package": "art-p2"
+    }
+  ],
+  "looseImages": [
+    {
+      "path": "main/bg/bg_title.png",
+      "kb": 1647
+    },
+    {
+      "path": "remote/bg/map_bg.png",
+      "kb": 1397
+    },
+    {
+      "path": "remote/enemy/elite/enm_12.png",
+      "kb": 1031
+    },
+    {
+      "path": "remote/enemy/elite/enm_08.png",
+      "kb": 891
+    },
+    {
+      "path": "p2/enemy/normal/enm_04.png",
+      "kb": 693
+    },
+    {
+      "path": "p2/enemy/normal/enm_11.png",
+      "kb": 608
+    },
+    {
+      "path": "p2/enemy/normal/enm_05.png",
+      "kb": 583
+    },
+    {
+      "path": "p2/enemy/normal/enm_06.png",
+      "kb": 532
+    },
+    {
+      "path": "p2/enemy/normal/enm_02.png",
+      "kb": 517
+    }
+  ]
+}
