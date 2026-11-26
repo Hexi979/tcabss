@@ -11,6 +11,7 @@ import { RunSession } from '../app/runSession';
 import { SaveQueue } from '../app/saveQueue';
 import { SettlementService } from '../app/settle';
 import { createPlatform, PlatformPorts } from '../platform';
+import { openBattle } from '../view/battle/BattleView';
 import { createCocosCache } from './ConfigCacheStore';
 import { CocosBundleHost, LocalVersionStore } from './CocosBundleHost';
 
@@ -190,6 +191,30 @@ export class GameEntry extends Component {
         label.enableWrapText = true;
         this.label = label;
         this.render();
+
+        // T21：HUD 底部放一个“战斗试玩”入口，纯代码 UI，不需要美术资源
+        const btn = new Node('BattleDemoBtn');
+        btn.layer = Layers.Enum.UI_2D;
+        host.addChild(btn);
+        const bui = btn.addComponent(UITransform);
+        bui.setContentSize(260, 64);
+        btn.setPosition(0, -h / 2 + 80);
+        const bg = btn.addComponent(Graphics);
+        bg.fillColor = new Color(58, 84, 130, 255);
+        bg.rect(-130, -32, 260, 64);
+        bg.fill();
+        const bl = new Node('BattleDemoLabel');
+        bl.layer = Layers.Enum.UI_2D;
+        btn.addChild(bl);
+        bl.addComponent(UITransform).setContentSize(250, 56);
+        const label2 = bl.addComponent(Label);
+        label2.fontSize = 24;
+        label2.color = new Color(220, 235, 255, 255);
+        label2.string = '战斗试玩（T21）';
+        btn.on(Node.EventType.TOUCH_END, () => {
+            this.log('打开战斗试玩');
+            openBattle(host);
+        }, this);
         console.log(`HUD 建立：Canvas ${w}x${h}，layer=${node.layer}，父节点=${host.name}`);
     }
 

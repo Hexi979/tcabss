@@ -1,0 +1,183 @@
+/**
+ * T21 单场战斗的可玩界面（L4 表现层，纯代码搭建，不依赖美术）。
+ * 交互严格两段式：点手牌 → 点锁定区（高亮）→ 再点同区确认；技能牌连点两次释放。
+ * 只把点击翻译成 Battle 的命令，规则判断全在领域层。
+ */
+import { Color, Graphics, Label, Layers, Node, UITransform, view } from 'cc';
+import { Battle } from '../../domain/battle/battle';
+import { DEMO_ENEMIES, STARTER_DECK, intentText } from '../../domain/battle/cards';
+import type { CardDef } from '../../domain/battle/types';
+
+const W = 720;
+const H = 1280;
+
+function makeNode(parent: Node, name: string, x: number, y: number, w: number, h: number): Node {
+  const n = new Node(name);
+  n.layer = Layers.Enum.UI_2D;
+  parent.addChild(n);
+  const ui = n.addComponent(UITransform);
+  ui.setContentSize(w, h);
+  n.setPosition(x, y);
+  return n;
+}
+
+function makePanel(parent: Node, name: string, x: number, y: number, w: number, h: number, fill: Color): Node {
+  const n = makeNode(parent, name, x, y, w, h);
+  const g = n.addComponent(Graphics);
+  g.fillColor = fill;
+  g.rect(-w / 2, -h / 2, w, h);
+  g.fill();
+  return n;
+}
+
+function makeLabel(parent: Node, name: string, x: number, y: number, w: number, h: number, size: number, color = new Color(230, 236, 245, 255)): Label {
+  const n = makeNode(parent, name, x, y, w, h);
+  const l = n.addComponent(Label);
+  l.fontSize = size;
+  l.lineHeight = size + 6;
+  l.color = color;
+  l.horizontalAlign = Label.HorizontalAlign.CENTER;
+  l.verticalAlign = Label.VerticalAlign.CENTER;
+  l.overflow = Label.Overflow.SHRINK;
+  l.enableWrapText = true;
+  return l;
+}
+
+export class BattleView {
+  private root: Node;
+  private battle: Battle;
+  private title: Label;
+  private logLabel: Label;
+  private enemyLabels: Label[] = [];
+  private enemyPanels: Node[] = [];
+  private zonePanels: Node[] = [];
+  private zoneLabels: Label[] = [];
+  private handRoot: Node;
+  private endTurnLabel: Label;
+
+  constructor(parent: Node, private readonly onExit: () => void) {
+    this.root = makePanel(parent, 'BattleRoot', 0, 0, W, H, new Color(18, 22, 30, 255));
+    this.battle = new Battle({ enemies: DEMO_ENEMIES, deck: STARTER_DECK, seed: Date.now() % 100000 });
+
+    this.title = makeLabel(this.root, 'Title', 0, H / 2 - 60, 640, 60, 30);
+    this.logLabel = makeLabel(this.root, 'Log', 0, 20, 640, 260, 20, new Color(150, 220, 190, 255));
+    this.logLabel.horizontalAlign = Label.HorizontalAlign.LEFT;
+    this.logLabel.verticalAlign = Label.VerticalAlign.BOTTOM;
+
+    for (let i = 0; i < 3; i += 1) {
+      const x = -220 + i * 220;
+      const panel = makePanel(this.root, `Enemy${i}`, x, H / 2 - 250, 200, 150, new Color(44, 52, 68, 255));
+      const label = makeLabel(panel, 'Text', 0, 0, 190, 140, 22);
+      this.enemyPanels.push(panel);
+      this.enemyLabels.push(label);
+      panel.on(Node.EventType.TOUCH_END, () => this.tapZone(i), this);
+    }
+
+    for (let i = 0; i < 3; i += 1) {
+      const x = -220 + i * 220;
+      const panel = makePanel(this.root, `Zone${i}`, x, H / 2 - 400, 180, 70, new Color(28, 36, 50, 255));
+      const label = makeLabel(panel, 'Text', 0, 0, 170, 60, 24, new Color(150, 170, 200, 255));
+      label.string = `锁定区 ${i + 1}`;
+      this.zonePanels.push(panel);
+      this.zoneLabels.push(label);
+      panel.on(Node.EventType.TOUCH_END, () => this.tapZone(i), this);
+    }
+
+    this.handRoot = makeNode(this.root, 'Hand', 0, -H / 2 + 180, 700, 260);
+
+    const endBtn = makePanel(this.root, 'EndTurn', 0, -H / 2 + 50, 240, 70, new Color(60, 90, 140, 255));
+    this.endTurnLabel = makeLabel(endBtn, 'Text', 0, 0, 230, 60, 26);
+    this.endTurnLabel.string = '结束回合';
+    endBtn.on(Node.EventType.TOUCH_END, () => this.endTurn(), this);
+
+    const exit = makePanel(this.root, 'Exit', -W / 2 + 60, H / 2 - 60, 100, 46, new Color(60, 66, 80, 255));
+    const exitLabel = makeLabel(exit, 'Text', 0, 0, 90, 40, 22);
+    exitLabel.string = '退出';
+    exit.on(Node.EventType.TOUCH_END, () => this.onExit(), this);
+
+    this.refresh();
+  }
+
+  private tapZone(zone: number): void {
+    const card = this.battle.selectedCard;
+    if (!card) {
+      this.battle.selectZone(zone); // 会给“先点一张手牌”的提示
+    } else if (card.target === 'enemy') {
+      this.battle.selectZone(zone);
+    } else {
+      // 技能牌不需要选区：忽略这次点按，牌仍保持选中
+      return;
+    }
+    this.refresh();
+  }
+
+  private tapCard(index: number): void {
+    this.battle.selectCard(index);
+    this.refresh();
+  }
+
+  private endTurn(): void {
+    if (this.battle.state.phase !== 'player') return;
+    this.battle.endTurn();
+    this.refresh();
+  }
+
+  private rebuildHand(): void {
+    this.handRoot.removeAllChildren();
+    const hand = this.battle.state.hand;
+    if (!hand.length) return;
+    const gap = 8;
+    const totalW = hand.length * 120 + (hand.length - 1) * gap;
+    const startX = -totalW / 2 + 60;
+    hand.forEach((card: CardDef, i: number) => {
+      const selected = this.battle.state.selection.handIndex === i;
+      const panel = makePanel(this.handRoot, `Card${i}`, startX + i * (120 + gap), 0, 120, 190, selected ? new Color(90, 120, 70, 255) : new Color(46, 54, 70, 255));
+      const l = makeLabel(panel, 'Text', 0, 0, 110, 180, 20, selected ? new Color(255, 235, 150, 255) : new Color(225, 232, 242, 255));
+      l.string = `${card.name}\n费 ${card.cost}\n${card.damage ? `伤害 ${card.damage}` : '技能'}`;
+      panel.on(Node.EventType.TOUCH_END, () => this.tapCard(i), this);
+    });
+  }
+
+  private refresh(): void {
+    const s = this.battle.state;
+    const p = s.player;
+    this.title.string = `回合 ${s.turn} · 血量 ${p.hp}/${p.maxHp} · 护甲 ${p.armor} · 能量 ${p.energy}`;
+
+    s.enemies.forEach((e, i) => {
+      const alive = e.alive;
+      const intent = alive ? intentText(e.def, e.intentIndex) : '已倒下';
+      this.enemyLabels[i].string = `${e.def.name}\nHP ${e.hp}/${e.maxHp} 甲 ${e.armor}\n意图 ${intent}`;
+      this.enemyPanels[i].active = true;
+      this.enemyLabels[i].color = alive ? new Color(235, 240, 250, 255) : new Color(120, 130, 150, 255);
+    });
+
+    const sel = s.selection;
+    this.zoneLabels.forEach((l, i) => {
+      const armed = sel.mode === 'armed' && sel.zone === i;
+      l.color = armed ? new Color(160, 255, 170, 255) : new Color(150, 170, 200, 255);
+      const enemy = s.enemies[i];
+      l.string = enemy && enemy.alive ? `锁定区 ${i + 1}` : `空位 ${i + 1}`;
+    });
+
+    this.logLabel.string = s.log.slice(-8).join('\n');
+    this.endTurnLabel.string = s.phase === 'player' ? '结束回合' : s.phase === 'victory' ? '胜利 · 退出' : '失败 · 退出';
+    this.rebuildHand();
+  }
+  destroy(): void {
+    this.root.destroy();
+  }
+}
+
+/** 在一个父节点下开一场战斗界面；返回销毁函数 */
+export function openBattle(parent: Node): () => void {
+  const view = new BattleView(parent, () => {
+    view.destroy();
+  });
+  return () => view.destroy();
+}
+
+/** 以可视区尺寸兜底（父节点不是 Canvas 时） */
+export function visibleSize(): { w: number; h: number } {
+  const v = view.getVisibleSize();
+  return { w: v.width, h: v.height };
+}

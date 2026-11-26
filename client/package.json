@@ -9,7 +9,8 @@
     "test:bundle": "npm run build && node --test dist/tests/bundleLoader.test.js",
     "smoke:bundle": "npm run build && node dist/tools/bundleSmoke.js",
     "simulate": "npm run build && node dist/tools/simulate.js --runs 200 --platform fake",
-    "smoke": "node scripts/smoke-tcb.js"
+    "smoke": "node scripts/smoke-tcb.js",
+    "play:battle": "npm run build && node dist/tools/battlePlay.js"
   },
   "devDependencies": {
     "@types/node": "^22.9.0",

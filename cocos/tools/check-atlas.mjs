@@ -55,8 +55,12 @@ for (const atlas of Object.values(pack.atlases || {})) {
   if (u.format !== COMPRESS_PRESET.atlas.format) errors.push(`format=${u.format}`);
   if (u.quality !== COMPRESS_PRESET.atlas.quality) errors.push(`quality=${u.quality}`);
   const wantCompress = COMPRESS_PRESET.textureCompress;
-  if (u.compressSettings?.useCompressTexture !== wantCompress) {
-    errors.push(`useCompressTexture=${u.compressSettings?.useCompressTexture} 应为 ${wantCompress}`);
+  // 构建可能把 compressSettings 整段写掉，缺省即视为关闭；只有显式 true 才拦
+  if (!wantCompress && u.compressSettings?.useCompressTexture === true) {
+    errors.push('useCompressTexture=true，应关闭（三格式会翻倍）');
+  }
+  if (wantCompress && u.compressSettings?.useCompressTexture !== true) {
+    errors.push('useCompressTexture 未开启');
   }
 
   if (errors.length) problems.push(`${atlas.name}: ${errors.join('；')}`);
