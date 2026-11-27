@@ -25,6 +25,10 @@ export interface BattleOptions {
   enemies: EnemyDef[];
   deck: CardDef[];
   playerHp?: number;
+  /** 起始力量（起始状态「进攻」用） */
+  startStrength?: number;
+  /** 起始护甲（起始状态「续航」用，每场开始给一次） */
+  startArmor?: number;
   maxEnergy?: number;
   seed?: number;
   rng?: IRng;
@@ -50,9 +54,9 @@ export class Battle {
       player: {
         hp,
         maxHp: hp,
-        armor: 0,
+        armor: opts.startArmor ?? 0,
         energy: this.maxEnergy,
-        strength: 0,
+        strength: opts.startStrength ?? 0,
         wound: 0,
         vigor: 0,
         thorns: 0,

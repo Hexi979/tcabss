@@ -43,6 +43,13 @@ function makeLabel(parent: Node, name: string, x: number, y: number, w: number, 
   return l;
 }
 
+export interface BattleLaunchOptions {
+  /** 外部传入的战斗（爬塔局沿用同一份牌组与血量）；不传则开一局教学战 */
+  battle?: Battle;
+  /** 结束回调：胜利/失败走结果按钮，主动退出走 quit */
+  onFinish?: (result: 'victory' | 'defeat' | 'quit') => void;
+}
+
 export class BattleView {
   private root: Node;
   private battle: Battle;
@@ -55,18 +62,19 @@ export class BattleView {
   private handRoot: Node;
   private endTurnLabel: Label;
   private lastPhase: string = '';
+  private finished = false;
 
   private trace(msg: string): void {
     console.log(`[battle] ${msg}`);
   }
 
-  constructor(parent: Node, private readonly onExit: () => void) {
+  constructor(parent: Node, private readonly onExit: () => void, private readonly opts: BattleLaunchOptions = {}) {
     // 背景铺满真实可视区（FIXED_WIDTH 后高度常大于 1280，否则底部会露出 HUD）
     const bgH = Math.max(H, view.getVisibleSize().height);
     this.trace(`创建根节点 720x${Math.round(bgH)}`);
     this.root = makePanel(parent, 'BattleRoot', 0, 0, W, bgH, new Color(18, 22, 30, 255));
     this.trace('构造 Battle');
-    this.battle = new Battle({ enemies: DEMO_ENEMIES, deck: STARTER_DECK, seed: Date.now() % 100000 });
+    this.battle = opts.battle ?? new Battle({ enemies: DEMO_ENEMIES, deck: STARTER_DECK, seed: Date.now() % 100000 });
     this.trace(`开局 手牌=${this.battle.state.hand.length} 能量=${this.battle.state.player.energy} 玩家血=${this.battle.state.player.hp}`);
 
     this.title = makeLabel(this.root, 'Title', 0, H / 2 - 130, 640, 60, 30);
@@ -103,7 +111,7 @@ export class BattleView {
     const exit = makePanel(this.root, 'Exit', -W / 2 + 60, H / 2 - 60, 100, 46, new Color(60, 66, 80, 255));
     const exitLabel = makeLabel(exit, 'Text', 0, 0, 90, 40, 22);
     exitLabel.string = '退出';
-    exit.on(Node.EventType.TOUCH_END, () => this.onExit(), this);
+    exit.on(Node.EventType.TOUCH_END, () => this.finish('quit'), this);
 
     this.refresh();
   }
@@ -132,8 +140,9 @@ export class BattleView {
   private endTurn(): void {
     if (this.battle.state.phase !== 'player') {
       // 胜负已分：按钮文案是“胜利/失败 · 退出”，点它就该关界面
-      this.trace(`点击结果按钮，退出战斗（${this.battle.state.phase}）`);
-      this.onExit();
+      const result = this.battle.state.phase === 'victory' ? 'victory' : 'defeat';
+      this.trace(`点击结果按钮，退出战斗（${result}）`);
+      this.finish(result);
       return;
     }
     const r = this.battle.endTurn();
@@ -189,9 +198,27 @@ export class BattleView {
     }
     this.rebuildHand();
   }
+  private finish(result: 'victory' | 'defeat' | 'quit'): void {
+    if (this.finished) return;
+    this.finished = true;
+    this.opts.onFinish?.(result);
+    this.onExit();
+  }
+
   destroy(): void {
     this.root.destroy();
   }
+}
+
+/** 爬塔用：传入已有 Battle，结束时回调胜负/主动退出；返回销毁函数 */
+export function openBattleWith(
+  parent: Node,
+  battle: Battle,
+  onFinish?: (result: 'victory' | 'defeat' | 'quit') => void,
+): () => void {
+  let view: BattleView | null = null;
+  view = new BattleView(parent, () => view?.destroy(), { battle, onFinish });
+  return () => view?.destroy();
 }
 
 /** 在一个父节点下开一场战斗界面；返回销毁函数 */

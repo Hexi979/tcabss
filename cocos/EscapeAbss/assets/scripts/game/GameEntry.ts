@@ -12,6 +12,7 @@ import { SaveQueue } from '../app/saveQueue';
 import { SettlementService } from '../app/settle';
 import { createPlatform, PlatformPorts } from '../platform';
 import { openBattle } from '../view/battle/BattleView';
+import { openRun } from '../view/run/RunView';
 import { createCocosCache } from './ConfigCacheStore';
 import { CocosBundleHost, LocalVersionStore } from './CocosBundleHost';
 
@@ -225,6 +226,35 @@ export class GameEntry extends Component {
                 this.log(`战斗打开失败：${msg.split('\n')[0]}`);
             }
         }, this);
+        // T22：爬塔入口，13 节点路线 + 逐节点推进
+        const runBtn = new Node('RunDemoBtn');
+        runBtn.layer = Layers.Enum.UI_2D;
+        host.addChild(runBtn);
+        runBtn.addComponent(UITransform).setContentSize(260, 64);
+        runBtn.setPosition(0, -h / 2 + 160);
+        const rb = runBtn.addComponent(Graphics);
+        rb.fillColor = new Color(74, 110, 92, 255);
+        rb.rect(-130, -32, 260, 64);
+        rb.fill();
+        const rl = new Node('RunDemoLabel');
+        rl.layer = Layers.Enum.UI_2D;
+        runBtn.addChild(rl);
+        rl.addComponent(UITransform).setContentSize(250, 56);
+        const label3 = rl.addComponent(Label);
+        label3.fontSize = 24;
+        label3.color = new Color(225, 240, 230, 255);
+        label3.string = '爬塔试玩（T22）';
+        runBtn.on(Node.EventType.TOUCH_END, () => {
+            this.log('打开爬塔试玩');
+            try {
+                openRun(host);
+            } catch (e: any) {
+                const msg = String(e?.stack ?? e?.message ?? e);
+                console.error('[run] open 失败', msg);
+                this.log(`爬塔打开失败：${msg.split('\n')[0]}`);
+            }
+        }, this);
+
         console.log(`HUD 建立：Canvas ${w}x${h}，layer=${node.layer}，父节点=${host.name}`);
     }
 

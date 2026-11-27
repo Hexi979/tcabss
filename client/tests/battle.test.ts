@@ -206,3 +206,10 @@ test('敌人护甲进入敌人阶段清零，不会无限叠加', () => {
   b.endTurn();
   assert.equal(b.state.enemies[0].armor, 0, '进入敌人阶段应清零');
 });
+test('起始状态修饰：血量、起始力量、起始护甲可注入', () => {
+  const b = new Battle({ enemies: [oneEnemy(30)], deck: STARTER_DECK, playerHp: 55, startStrength: 1, startArmor: 4, seed: 5 });
+  assert.equal(b.state.player.hp, 55);
+  assert.equal(b.state.player.maxHp, 55);
+  assert.equal(b.state.player.strength, 1);
+  assert.equal(b.state.player.armor, 4);
+});
