@@ -42,3 +42,12 @@ test('精英与首领各 1 名，且全路线敌人不超过 3 只同屏', () =>
     for (const n of route) assert.ok(n.enemies.length <= 3, `节点 ${n.index} 敌人过多`);
   }
 });
+test('节点标题与下标一致（两种排列都不能错位）', () => {
+  for (const branch of ['shop-first', 'battle-first'] as const) {
+    const route = buildRoute(branch);
+    for (const n of route.slice(1)) {
+      assert.ok(n.title.startsWith(`第 ${n.index} 节点`), `节点 ${n.index} 标题错位：${n.title}`);
+    }
+    assert.equal(route[5].title.includes('第 5 节点'), true);
+  }
+});

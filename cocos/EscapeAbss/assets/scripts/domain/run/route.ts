@@ -69,14 +69,15 @@ export function buildRoute(branch: RouteBranch = 'shop-first'): RouteNode[] {
   push('camp', '第 4 节点 · 篝火', '回血 20% 或强化（强化待 T23）');
 
   // 5~8 的分支只换顺序：商店 / 普通战(B 组 3 只) / 篝火 / 精英
+  // 标题必须按实际下标生成，否则战斗优先排列会把“第 6 节点”放到第 5 位
   const mid: Array<[NodeKind, string, string, EnemyDef[]]> = [
-    ['shop', '第 5 节点 · 商店', '6 货位，购买下一场生效（T23）', []],
-    ['battle', '第 6 节点 · 普通战', 'B 组 3 只同屏', gang(3)],
-    ['camp', '第 7 节点 · 篝火', '回血 20% 或强化', []],
-    ['elite', '第 8 节点 · 精英战', '铁门看守', [ELITE]],
+    ['shop', '商店', '6 货位，购买下一场生效（T23）', []],
+    ['battle', '普通战', 'B 组 3 只同屏', gang(3)],
+    ['camp', '篝火', '回血 20% 或强化', []],
+    ['elite', '精英战', '铁门看守', [ELITE]],
   ];
   const reordered = branch === 'battle-first' ? [mid[1], mid[2], mid[3], mid[0]] : mid;
-  for (const [kind, title, desc, enemies] of reordered) push(kind, title, desc, enemies);
+  for (const [kind, name, desc, enemies] of reordered) push(kind, `第 ${route.length} 节点 · ${name}`, desc, enemies);
 
   push('battle', '第 9 节点 · 普通战', 'C 组 3 只同屏', gang(3, 2));
   push('battle', '第 10 节点 · 普通战', 'C 组 1 只', gang(1, 6));
