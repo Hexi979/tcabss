@@ -145,6 +145,33 @@ settings.assets.remoteBundles = REMOTE;
 settings.assets.server = baseUrl ? `${baseUrl}/` : '';
 writeFileSync(settingsPath, JSON.stringify(settings, null, 2), 'utf8');
 
+// 3.1 Application 启动时显式覆盖资源分组：构建产物在个别 Creator 进程/缓存下会出现
+// settings 已写入文件、但 assetManager.init 读到空 assets 的情况，导致分包按 assets/<name>
+// 读取并连续超时回退。这里在 onPostInitBase（settings.init 之后、assetManager.init 之前）
+// 显式覆盖，保证分包表与远程地址一定进入引擎。
+const appFile = readdirSync(buildDir).find((f) => /^application\.\w+\.js$/.test(f));
+if (appFile) {
+  const appPath = join(buildDir, appFile);
+  let appText = readFileSync(appPath, 'utf8');
+  if (!appText.includes('abss:assets-override')) {
+    const overrideCode = [
+      '/* abss:assets-override */',
+      `cc.settings.overrideSettings('assets', 'subpackages', ${JSON.stringify(SUBPACKAGES)});`,
+      `cc.settings.overrideSettings('assets', 'remoteBundles', ${JSON.stringify(REMOTE)});`,
+      ...(baseUrl ? [`cc.settings.overrideSettings('assets', 'server', ${JSON.stringify(`${baseUrl}/`)});`] : []),
+    ].join('\n            ');
+    const marker = /onPostInitBase\(\)\s*\{/;
+    if (marker.test(appText)) {
+      appText = appText.replace(marker, (m) => `${m}\n            ${overrideCode}`);
+      writeFileSync(appPath, appText, 'utf8');
+      console.log(`[postprocess] 已在 ${appFile} 注入 assets 覆盖`);
+    } else {
+      console.error('[postprocess] 找不到 onPostInitBase，无法注入 assets 覆盖');
+      process.exit(1);
+    }
+  }
+}
+
 // 4. 清掉可能残留的空 assets 目录项，输出结果
 console.log(`[postprocess] 分包：${Object.entries(report.subpackages).map(([k, v]) => `${k} ${v}KB`).join(' / ')}`);
 console.log(`[postprocess] 远程包：${Object.entries(report.remote).map(([k, v]) => `${k} ${v}KB`).join(' / ')}`);

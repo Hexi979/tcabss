@@ -101,7 +101,8 @@ function listSources(dir) {
 
 // ---------- A1：平台符号只能在 platform 层 ----------
 // 文档给的 5 个模式，外加 globalThis.wx（这是现有代码里唯一能绕过 window.wx 的写法）
-const A1_PATTERN = /wx\.|WeChat|window\.wx|globalThis\.wx|\btt\.|\bqq\./;
+// 例外：邮箱域名 @qq.com 属于文案里的联系方式，不是 QQ 小游戏 SDK 调用，故要求符号前不能是 @ 或标识符字符
+const A1_PATTERN = /(?<![@\w])(?:wx\.|tt\.|qq\.)|WeChat|window\.wx|globalThis\.wx/;
 
 /** 去掉注释但保留行号：注释里讲「wx」不算违规，避免误报 */
 function stripComments(text) {

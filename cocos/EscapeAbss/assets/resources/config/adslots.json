@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "totalCap": 32,
+  "caps": {
+    "start_refresh": 1,
+    "shop_refresh": 3,
+    "battle_settle": 7,
+    "retry": 21
+  },
+  "retryPerBattle": 3
+}

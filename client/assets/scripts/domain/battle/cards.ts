@@ -1,19 +1,13 @@
 /**
- * T21 只用起始牌组与三名教学敌人跑通循环；32 张卡与 12 种敌人的完整表在 T20/T23 接 JSON。
- * 数值来源：《逃出 Abss》数值框架与配置表（起始 8 张：刀×3、盾×3、重劈、爆发）。
+ * 卡池与教学内容出口：
+ *   - 32 张卡的定义在 cardPool.ts（T23）。
+ *   - 这里保留旧导入路径 STARTER_DECK，避免战斗界面/测试大改。
+ *   - DEMO_ENEMIES 只用于教学单场与爬塔普通战占位，12 种敌人在 T24 接表。
  */
-import type { CardDef, EnemyDef } from './types';
+import type { EnemyDef } from './types';
+import { makeStarterDeck, STARTER_DECK, upgradeCard, cardLabel, CARD_POOL, CARD_BY_ID, makeCard } from './cardPool';
 
-export const STARTER_DECK: CardDef[] = [
-  { id: 'S1', name: '刀', type: 'attack', cost: 1, target: 'enemy', damage: 6, hits: 1, text: '造成 6 点伤害' },
-  { id: 'S2', name: '刀', type: 'attack', cost: 1, target: 'enemy', damage: 6, hits: 1, text: '造成 6 点伤害' },
-  { id: 'S3', name: '刀', type: 'attack', cost: 1, target: 'enemy', damage: 6, hits: 1, text: '造成 6 点伤害' },
-  { id: 'S4', name: '盾', type: 'skill', cost: 1, target: 'self', block: 6, text: '获得 6 点护甲' },
-  { id: 'S5', name: '盾', type: 'skill', cost: 1, target: 'self', block: 6, text: '获得 6 点护甲' },
-  { id: 'S6', name: '盾', type: 'skill', cost: 1, target: 'self', block: 6, text: '获得 6 点护甲' },
-  { id: 'S7', name: '重劈', type: 'attack', cost: 2, target: 'enemy', damage: 9, hits: 1, statuses: [{ kind: 'wound', amount: 2, to: 'enemy' }], text: '造成 9 点伤害，重伤 2' },
-  { id: 'S8', name: '爆发', type: 'skill', cost: 1, target: 'self', statuses: [{ kind: 'strength', amount: 1, to: 'self' }], text: '获得力量 1' },
-];
+export { STARTER_DECK, makeStarterDeck, upgradeCard, cardLabel, CARD_POOL, CARD_BY_ID, makeCard };
 
 /** 教学单场：拾荒者 ×3（第 2 节点形态），方便验证三锁定区 */
 export const DEMO_ENEMIES: EnemyDef[] = [1, 2, 3].map((n) => ({
@@ -27,22 +21,38 @@ export const DEMO_ENEMIES: EnemyDef[] = [1, 2, 3].map((n) => ({
   ],
 }));
 
-/** 意图循环展示文案 */
+/** T23 卡牌演练：三只高血量木桩，只防御不还手，用来逐张验证 32 张卡的效果 */
+export const LAB_ENEMIES: EnemyDef[] = [1, 2, 3].map((n) => ({
+  id: `dummy-${n}`,
+  name: `木桩${n}`,
+  maxHp: 300,
+  armor: 0,
+  intents: [{ kind: 'defend', block: 0, note: '不还手' }],
+}));
+
+/** 意图循环展示文案（支持复合意图与额外动作） */
 export function intentText(def: EnemyDef, intentIndex: number): string {
   const step = def.intents[intentIndex % def.intents.length];
   if (!step) return '无';
-  switch (step.kind) {
-    case 'attack':
-      return `攻击 ${step.damage}${(step.hits ?? 1) > 1 ? `×${step.hits}` : ''}`;
-    case 'defend':
-      return `防御 ${step.block ?? 0}`;
-    case 'stun':
-      return '击晕';
-    case 'charge':
-      return '蓄力';
-    case 'combo':
-      return `攻击 ${step.damage ?? 0} + 防御 ${step.block ?? 0}`;
-    default:
-      return '无';
+  const parts: string[] = [];
+  const actionText = (kind: string, damage = 0, hits = 1, block = 0): string => {
+    if (kind === 'attack') return `攻击 ${damage}${hits > 1 ? `×${hits}` : ''}`;
+    if (kind === 'defend') return `防御 ${block}`;
+    if (kind === 'stun') return '击晕';
+    if (kind === 'charge') return '蓄力';
+    if (kind === 'wound') return '重伤 1';
+    return '无';
+  };
+  if (step.kind === 'attack') parts.push(actionText('attack', step.damage, step.hits));
+
+  if (step.kind === 'combo') {
+    parts.push(actionText('attack', step.damage, step.hits));
+    if (step.block && step.block > 0) parts.push(actionText('defend', 0, 1, step.block));
   }
+  if (step.kind === 'defend') parts.push(actionText('defend', 0, 1, step.block));
+  if (step.kind === 'stun' || step.kind === 'charge' || step.kind === 'wound') parts.push(actionText(step.kind));
+  for (const extra of step.extra ?? []) {
+    parts.push(actionText(extra.kind, extra.damage, extra.hits, extra.block));
+  }
+  return parts.join(' + ') || '无';
 }

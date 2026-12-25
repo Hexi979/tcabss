@@ -15,3 +15,46 @@ local/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# 构建/上传/验收产物（体积大，不进版本库）
+cocos/upload-*/
+cocos/build-*.out
+cocos/build-*.err
+cocos/build-*.out.err
+cocos/reports/
+cocos/EscapeAbss/reports/
+cocos/EscapeAbss/build*/
+cocos/mp-preview-*.png
+*.zip
+
+# 预览码、截图与预览信息
+preview-qr-*.png
+preview-*-info.json
+upload-v*-info.json
+remote-preview-qr.png
+remote-preview-info.json
+camp-preview-*.png
+camp-preview-*.json
+startui-preview-*.png
+startui-preview-*.json
+*-preview*.png
+*-redesign*.png
+预览-*.png
+route-page-live.png
+tutorial-steps/
+页面截图_*/
+总览-*.png
+
+# 临时脚本、备份与中间目录
+_*/
+_*.py
+_*.json
+_*.png
+_*.txt
+*备份*.xlsx
+Xcx2/
+audio_src/*.zip
+rebuild-remote.done
+
+# 含个人信息的主体证件材料（本地留存，不入库）
+IAA备案材料/*.jpg

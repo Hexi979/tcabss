@@ -9,6 +9,7 @@
  *   - 单场回合上限 99 只做防死循环熔断，超限判失败（架构文档 6.2）。
  */
 import { applyDamage } from './damage';
+import { effectsOf, resolveEffects } from './effects';
 import { createRng, IRng } from './rng';
 import type {
   ActionResult,
@@ -16,6 +17,7 @@ import type {
   CardDef,
   EnemyDef,
   EnemyState,
+  IntentAction,
   IntentStep,
   PlayerState,
   Selection,
@@ -25,10 +27,20 @@ export interface BattleOptions {
   enemies: EnemyDef[];
   deck: CardDef[];
   playerHp?: number;
-  /** 起始力量（起始状态「进攻」用） */
+  /** 玩家最大血量；不传则与 playerHp 相同（保证残血进战斗时血条上限不缩水） */
+  playerMaxHp?: number;
+  /** 起始力量（兼容旧起始状态） */
   startStrength?: number;
-  /** 起始护甲（起始状态「续航」用，每场开始给一次） */
+  /** 起始护甲（每场开始给一次） */
   startArmor?: number;
+  /** 起始状态「锋芒」：攻击牌伤害 +15%，0.15 表示 15% */
+  attackBonusPct?: number;
+  /** 起始状态「坚韧」：每回合结束获得护甲 +2 */
+  endTurnArmor?: number;
+  /** 起始状态「筹备」：每场战斗首回合能量 +1 */
+  openingEnergyBonus?: number;
+  /** T29 难度：敌人意图攻击伤害系数，只作用于 attack 意图，不影响护甲/重伤/蓄力 */
+  intentDamageScale?: number;
   maxEnergy?: number;
   seed?: number;
   rng?: IRng;
@@ -42,25 +54,42 @@ export class Battle {
   private readonly rng: IRng;
   private readonly deckTemplate: CardDef[];
   private readonly maxEnergy: number;
+  private readonly attackBonusPct: number;
+  private readonly endTurnArmor: number;
+  private readonly openingEnergyBonus: number;
+  private readonly intentDamageScale: number;
 
   constructor(opts: BattleOptions) {
     this.rng = opts.rng ?? createRng(opts.seed ?? 1);
     this.deckTemplate = opts.deck.map((c) => ({ ...c }));
     this.maxEnergy = opts.maxEnergy ?? 3;
+    this.attackBonusPct = opts.attackBonusPct ?? 0;
+    this.endTurnArmor = opts.endTurnArmor ?? 0;
+    this.openingEnergyBonus = opts.openingEnergyBonus ?? 0;
+    this.intentDamageScale = opts.intentDamageScale ?? 1;
     const hp = opts.playerHp ?? 80;
+    const maxHp = opts.playerMaxHp ?? hp;
     this.state = {
       turn: 1,
       phase: 'player',
       player: {
         hp,
-        maxHp: hp,
+        maxHp,
         armor: opts.startArmor ?? 0,
-        energy: this.maxEnergy,
+        energy: this.maxEnergy + this.openingEnergyBonus,
         strength: opts.startStrength ?? 0,
         wound: 0,
         vigor: 0,
         thorns: 0,
         stun: 0,
+        guardPerTurn: 0,
+        guardSelfDamage: 0,
+        pendingEnergy: 0,
+        nextFirstCardDiscount: 0,
+        firstCardDiscount: 0,
+        doubleNextAttack: false,
+        hpLossCount: 0,
+        bloodrage: false,
       },
       enemies: opts.enemies.map((def) => this.makeEnemy(def)),
       drawPile: this.rng.shuffle(this.deckTemplate),
@@ -71,6 +100,12 @@ export class Battle {
     };
     this.draw(HAND_SIZE);
     this.log(`战斗开始：${this.state.enemies.map((e) => `${e.def.name}(${e.hp})`).join(' / ')}`);
+    if (this.openingEnergyBonus > 0) {
+      this.log(`筹备：首回合能量 +${this.openingEnergyBonus}（当前 ${this.state.player.energy}）`);
+    }
+    if (this.attackBonusPct > 0) this.log(`锋芒：攻击牌伤害 +${Math.round(this.attackBonusPct * 100)}%`);
+    if (this.endTurnArmor > 0) this.log(`坚韧：每回合结束护甲 +${this.endTurnArmor}`);
+    if (this.intentDamageScale !== 1) this.log(`难度：敌人意图伤害 ×${this.intentDamageScale.toFixed(2)}`);
   }
 
   get enemies(): EnemyState[] {
@@ -96,6 +131,12 @@ export class Battle {
   get selectedCard(): CardDef | null {
     const i = this.state.selection.handIndex;
     return i === null ? null : this.state.hand[i] ?? null;
+  }
+
+  /** 实际费用：下回合首张牌减免只对第一张生效 */
+  costOf(card: CardDef): number {
+    const discount = this.state.player.firstCardDiscount;
+    return Math.max(0, card.cost - discount);
   }
 
   /** 第一段：点按手牌 */
@@ -144,9 +185,10 @@ export class Battle {
 
   private play(card: CardDef, handIndex: number, zone: number | null): ActionResult {
     const player = this.state.player;
-    if (player.energy < card.cost) {
+    const cost = this.costOf(card);
+    if (player.energy < cost) {
       this.state.selection = { mode: 'idle', handIndex: null, zone: null };
-      return this.reject(`能量不足（需要 ${card.cost}，剩 ${player.energy}）`);
+      return this.reject(`能量不足（需要 ${cost}，剩 ${player.energy}）`);
     }
 
     let target: EnemyState | null = null;
@@ -158,47 +200,51 @@ export class Battle {
       }
     }
 
-    player.energy -= card.cost;
+    player.energy -= cost;
+    player.firstCardDiscount = 0; // 首张牌减免只生效一次
     this.state.hand.splice(handIndex, 1);
     this.state.played.push(card);
     this.state.selection = { mode: 'idle', handIndex: null, zone: null };
 
-    if (card.block) {
-      player.armor += card.block;
-      this.log(`「${card.name}」护甲 +${card.block}（当前 ${player.armor}）`);
+    const hooks = {
+      state: this.state,
+      target,
+      hit: (enemy: EnemyState, base: number, hits: number, wound?: number) => {
+        const scaled = card.type === 'attack' && this.attackBonusPct > 0
+          ? Math.round(base * (1 + this.attackBonusPct))
+          : base;
+        return this.hitEnemy(enemy, scaled, hits, wound, card.name);
+      },
+      draw: (n: number) => this.draw(n),
+      discard: (n: number) => this.discard(n),
+      log: (text: string) => this.log(`「${card.name}」${text}`),
+    };
+    const run = () => resolveEffects(effectsOf(card), hooks);
+    const doubled = card.type === 'attack' && player.doubleNextAttack;
+    if (doubled) player.doubleNextAttack = false;
+    run();
+    if (doubled) {
+      this.log(`双刃触发，「${card.name}」结算第二次`);
+      run();
     }
 
-    if (target && card.damage) {
-      this.hitEnemy(target, card);
+    if (player.hp <= 0) {
+      player.hp = 0;
+      this.state.phase = 'defeat';
+      this.state.endReason = 'hp';
+      this.log('自身效果导致血量归零，战斗失败');
+      return this.ok();
     }
-
-    for (const st of card.statuses ?? []) {
-      if (st.to === 'self') {
-        if (st.kind === 'strength') player.strength += st.amount;
-        if (st.kind === 'vigor') player.vigor += st.amount;
-        if (st.kind === 'thorns') player.thorns += st.amount;
-        if (st.kind === 'wound') player.wound += st.amount;
-        this.log(`「${card.name}」自身 ${st.kind} +${st.amount}`);
-      } else if (target) {
-        if (st.kind === 'wound') target.wound += st.amount;
-        if (st.kind === 'strength') target.strength += st.amount;
-        if (st.kind === 'thorns') target.strength += 0; // 敌人无反伤字段，忽略
-        this.log(`「${card.name}」对 ${target.def.name} 施加 ${st.kind} ${st.amount}`);
-      }
-    }
-
-    if (card.draw && card.draw > 0) this.draw(card.draw);
-
     this.checkVictory();
     return this.ok();
   }
 
-  private hitEnemy(enemy: EnemyState, card: CardDef): void {
+  private hitEnemy(enemy: EnemyState, base: number, hits = 1, wound = 0, source = '攻击'): void {
     const player = this.state.player;
     const enrage = !!(enemy.def.traits?.enrageBelowHp && enemy.hp < enemy.def.traits.enrageBelowHp);
     const res = applyDamage(enemy.hp, enemy.armor, {
-      base: card.damage ?? 0,
-      hits: card.hits ?? 1,
+      base,
+      hits,
       strength: player.strength,
       targetWound: enemy.wound,
       enrage,
@@ -206,8 +252,12 @@ export class Battle {
     enemy.hp = res.hpLeft;
     enemy.armor = res.armorLeft;
     this.log(
-      `「${card.name}」对 ${enemy.def.name} ${res.hits} 段 × ${res.perHit}：护甲抵 ${res.absorbed}，掉血 ${res.hpLost}（剩 ${enemy.hp}/${enemy.maxHp}，甲 ${enemy.armor}）`,
+      `「${source}」对 ${enemy.def.name} ${res.hits} 段 × ${res.perHit}：护甲抵 ${res.absorbed}，掉血 ${res.hpLost}（剩 ${enemy.hp}/${enemy.maxHp}，甲 ${enemy.armor}）`,
     );
+    if (wound > 0) {
+      enemy.wound += wound;
+      this.log(`${enemy.def.name} 重伤 +${wound}（当前 ${enemy.wound}）`);
+    }
     const onHit = enemy.def.traits?.strengthOnHit;
     if (onHit) {
       enemy.strength += onHit;
@@ -217,6 +267,20 @@ export class Battle {
       enemy.alive = false;
       enemy.hp = 0;
       this.log(`${enemy.def.name} 倒下`);
+    }
+  }
+
+  /** 随机弃牌（拆解）；只从当前手牌弃 */
+  private discard(n: number): void {
+    for (let i = 0; i < n; i += 1) {
+      if (!this.state.hand.length) {
+        this.log(`没有手牌可弃（已弃 ${i} 张）`);
+        return;
+      }
+      const idx = this.rng.int(this.state.hand.length);
+      const card = this.state.hand.splice(idx, 1)[0];
+      this.state.played.push(card);
+      this.log(`弃掉「${card.name}」`);
     }
   }
 
@@ -230,6 +294,12 @@ export class Battle {
     this.state.hand = [];
     this.state.played = [];
     this.log(`回合 ${this.state.turn} 结束，牌堆回收 ${this.state.drawPile.length} 张`);
+
+    // T26 坚韧：回合结束先获得护甲，再进敌方阶段
+    if (this.endTurnArmor > 0) {
+      this.state.player.armor += this.endTurnArmor;
+      this.log(`坚韧：回合结束护甲 +${this.endTurnArmor}（当前 ${this.state.player.armor}）`);
+    }
 
     // 2. 敌人按意图行动
     this.state.phase = 'enemy';
@@ -263,16 +333,48 @@ export class Battle {
     }
     const player = this.state.player;
     player.armor = 0;
-    const energy = Math.max(0, this.maxEnergy - player.stun) + player.vigor;
+    // T23：上回合预约的增益与新回合开始效果
+    player.hpLossCount = 0;
+    player.bloodrage = false;
+    if (player.guardPerTurn > 0) {
+      player.armor += player.guardPerTurn;
+      this.log(`血盾生效：护甲 +${player.guardPerTurn}（当前 ${player.armor}）`);
+    }
+    if (player.guardSelfDamage > 0) {
+      player.hp = Math.max(0, player.hp - player.guardSelfDamage);
+      this.registerPlayerHpLoss(1);
+      this.log(`血盾反噬：失去 ${player.guardSelfDamage} 生命（剩 ${player.hp}/${player.maxHp}）`);
+      if (player.hp <= 0) {
+        this.state.phase = 'defeat';
+        this.state.endReason = 'hp';
+        this.log('血盾反噬导致血量归零，战斗失败');
+        return this.ok();
+      }
+    }
+    const energy = Math.max(0, this.maxEnergy - player.stun) + player.vigor + player.pendingEnergy;
     player.energy = energy;
     if (player.stun > 0) this.log(`眩晕 ${player.stun}：本回合能量 -${player.stun}`);
     if (player.vigor > 0) this.log(`活力 ${player.vigor}：本回合能量 +${player.vigor}`);
+    if (player.pendingEnergy > 0) this.log(`借还：本回合能量 +${player.pendingEnergy}`);
     player.stun = 0;
     player.vigor = 0;
+    player.pendingEnergy = 0;
+    player.firstCardDiscount = player.nextFirstCardDiscount;
+    player.nextFirstCardDiscount = 0;
+    if (player.firstCardDiscount > 0) this.log(`稳住：本回合首张牌费用 -${player.firstCardDiscount}`);
     this.state.phase = 'player';
     this.draw(HAND_SIZE);
     this.log(`回合 ${this.state.turn} 开始：能量 ${player.energy}，手牌 ${this.state.hand.map((c) => c.name).join('、') || '空'}`);
     return this.ok();
+  }
+
+  private registerPlayerHpLoss(times = 1): void {
+    const p = this.state.player;
+    p.hpLossCount += times;
+    if (p.bloodrage) {
+      p.strength += times;
+      this.log(`狂血触发：力量 +${times}（当前 ${p.strength}）`);
+    }
   }
 
   private enemyAct(enemy: EnemyState): void {
@@ -284,49 +386,10 @@ export class Battle {
     const steps = enemy.def.intents;
     const step: IntentStep | undefined = steps[enemy.intentIndex % steps.length];
     if (!step) return;
-    const name = enemy.def.name;
-
-    if (step.kind === 'attack' || step.kind === 'combo') {
-      const enrage = !!(enemy.def.traits?.enrageBelowHp && enemy.hp < enemy.def.traits.enrageBelowHp);
-      const res = applyDamage(this.state.player.hp, this.state.player.armor, {
-        base: step.damage ?? 0,
-        hits: step.hits ?? 1,
-        strength: enemy.strength,
-        charge: enemy.charge,
-        enrage,
-        targetWound: this.state.player.wound,
-      });
-      this.state.player.hp = res.hpLeft;
-      this.state.player.armor = res.armorLeft;
-      if (enemy.charge > 0) enemy.charge = 0;
-      this.log(
-        `${name} ${step.kind === 'combo' ? '攻击' : '攻击'} ${res.hits} 段 × ${res.perHit}：护甲抵 ${res.absorbed}，掉血 ${res.hpLost}（剩 ${this.state.player.hp}/${this.state.player.maxHp}，甲 ${this.state.player.armor}）`,
-      );
-      if (this.state.player.thorns > 0) {
-        const back = applyDamage(enemy.hp, enemy.armor, { base: this.state.player.thorns });
-        enemy.hp = back.hpLeft;
-        enemy.armor = back.armorLeft;
-        if (enemy.hp <= 0) {
-          enemy.alive = false;
-          this.log(`${name} 被反伤击倒`);
-        }
-      }
-    }
-
-    if (step.kind === 'defend' || step.kind === 'combo') {
-      const block = step.block ?? 0;
-      enemy.armor += block;
-      this.log(`${name} 获得护甲 ${block}（当前 ${enemy.armor}）`);
-    }
-
-    if (step.kind === 'stun') {
-      this.state.player.stun += 1;
-      this.log(`${name} 击晕：玩家下回合能量 -1`);
-    }
-
-    if (step.kind === 'charge') {
-      enemy.charge += 1;
-      this.log(`${name} 蓄力 ${enemy.charge} 层，下次攻击 ×2`);
+    const actions = this.actionsOf(step);
+    for (const action of actions) {
+      this.enemyAction(enemy, action);
+      if (this.state.player.hp <= 0) return;
     }
 
     enemy.intentIndex += 1;
@@ -334,8 +397,88 @@ export class Battle {
       const perCycle = enemy.def.traits?.strengthPerCycle;
       if (perCycle) {
         enemy.strength += perCycle;
-        this.log(`${name} 完成一轮意图，力量 +${perCycle}（当前 ${enemy.strength}）`);
+        this.log(`${enemy.def.name} 完成一轮意图，力量 +${perCycle}（当前 ${enemy.strength}）`);
       }
+    }
+  }
+
+  /** 把意图步骤展开成动作：combo = 攻击 + 防御，extra 按顺序追加 */
+  private actionsOf(step: IntentStep): IntentAction[] {
+    const actions: IntentAction[] = [];
+    if (step.kind === 'attack') actions.push({ kind: 'attack', damage: step.damage, hits: step.hits });
+    else if (step.kind === 'combo') {
+      actions.push({ kind: 'attack', damage: step.damage, hits: step.hits });
+      if (step.block && step.block > 0) actions.push({ kind: 'defend', block: step.block });
+    } else if (step.kind === 'defend') actions.push({ kind: 'defend', block: step.block });
+    else if (step.kind === 'stun') actions.push({ kind: 'stun' });
+    else if (step.kind === 'charge') actions.push({ kind: 'charge' });
+    else if (step.kind === 'wound') actions.push({ kind: 'wound' });
+    for (const extra of step.extra ?? []) actions.push({ ...extra });
+    return actions;
+  }
+
+  private enemyAction(enemy: EnemyState, action: IntentAction): void {
+    const name = enemy.def.name;
+    const player = this.state.player;
+    if (action.kind === 'attack') {
+      const enrage = !!(enemy.def.traits?.enrageBelowHp && enemy.hp < enemy.def.traits.enrageBelowHp);
+      const baseDamage = Math.round((action.damage ?? 0) * this.intentDamageScale);
+      const res = applyDamage(player.hp, player.armor, {
+        base: baseDamage,
+        hits: action.hits ?? 1,
+        strength: enemy.strength,
+        charge: enemy.charge,
+        enrage,
+        targetWound: player.wound,
+      });
+      player.hp = res.hpLeft;
+      player.armor = res.armorLeft;
+      if (res.hpLost > 0) this.registerPlayerHpLoss(1);
+      if (enemy.charge > 0) enemy.charge = 0;
+      this.log(
+        `${name} 攻击 ${res.hits} 段 × ${res.perHit}：护甲抵 ${res.absorbed}，掉血 ${res.hpLost}（剩 ${player.hp}/${player.maxHp}，甲 ${player.armor}）`,
+      );
+      if (player.thorns > 0) {
+        const back = applyDamage(enemy.hp, enemy.armor, { base: player.thorns });
+        enemy.hp = back.hpLeft;
+        enemy.armor = back.armorLeft;
+        if (enemy.hp <= 0) {
+          enemy.alive = false;
+          this.log(`${name} 被反伤击倒`);
+        }
+      }
+      const woundTrait = enemy.def.traits?.woundOnHitBelowHalf;
+      if (woundTrait && enemy.alive && enemy.hp < enemy.maxHp * 0.5) {
+        player.wound += woundTrait;
+        this.log(`${name} 生命低于 50%，攻击命中附加重伤 ${woundTrait}（玩家重伤 ${player.wound}）`);
+      }
+      return;
+    }
+    if (action.kind === 'defend') {
+      const block = action.block ?? 0;
+      if (block <= 0) return;
+      enemy.armor += block;
+      this.log(`${name} 获得护甲 ${block}（当前 ${enemy.armor}）`);
+      return;
+    }
+    if (action.kind === 'stun') {
+      player.stun += 1;
+      this.log(`${name} 击晕：玩家下回合能量 -1`);
+      const selfStun = enemy.def.traits?.selfStunOnStun;
+      if (selfStun) {
+        enemy.stun += selfStun;
+        this.log(`${name} 击晕自身 ${selfStun} 层`);
+      }
+      return;
+    }
+    if (action.kind === 'charge') {
+      enemy.charge += 1;
+      this.log(`${name} 蓄力 ${enemy.charge} 层，下次攻击 ×2`);
+      return;
+    }
+    if (action.kind === 'wound') {
+      player.wound += 1;
+      this.log(`${name} 施加重伤：玩家重伤 +1（当前 ${player.wound}）`);
     }
   }
 

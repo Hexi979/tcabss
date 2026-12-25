@@ -157,6 +157,60 @@ export interface IDebugPort {
   saveLog(key: string, text: string): void;
 }
 
+/**
+ * 激励视频四态，与 T15 `ad_result` 的字段一致。
+ * filled=完整播完并应发奖；closed=用户中途关闭；no_fill=无填充/无可用广告；error=加载或播放出错。
+ */
+export type RewardedAdOutcome = 'filled' | 'closed' | 'no_fill' | 'error';
+
+export interface RewardedAdResult {
+  result: RewardedAdOutcome;
+  rewarded: boolean;
+  durationMs: number;
+  errCode?: number;
+  errMsg?: string;
+}
+
+/** 激励视频播放端口：RunView 只依赖这个接口，wx API 只在 platform 适配层出现 */
+export interface IAdPort {
+  show(placement: string): Promise<RewardedAdResult>;
+}
+
+/** 极小键值存储：埋点待发队列落盘用。宿主侧 wx.get/setStorageSync，编辑器落内存 */
+export interface IStoragePort {
+  get(key: string): string | null;
+  set(key: string, value: string): void;
+  remove(key: string): void;
+}
+
+/**
+ * T15 埋点事件：客户端只发这四类，服务端 log.push 落入 event_logs。
+ * 一局共用同一个 runId，seq 局内自增，ts 为客户端毫秒时间戳。
+ */
+export type TraceEventName = 'run_start' | 'run_clear' | 'run_fail' | 'ad_result';
+
+export interface TraceEvent {
+  event: TraceEventName;
+  runId: string;
+  seq: number;
+  ts: number;
+  /** 客户端版本，便于按版本切数据 */
+  ver: string;
+  /** 事件私有字段，按事件表约定 */
+  props: Record<string, unknown>;
+}
+
+export interface TraceSendResult {
+  accepted: number;
+  dropped: Array<{ index: number; reason: string }>;
+  serverTime: number;
+}
+
+/** 埋点上报端口：批量异步，失败由上层队列重试，不影响主流程 */
+export interface ITelemetryPort {
+  send(events: TraceEvent[]): Promise<TraceSendResult>;
+}
+
 /** 资源包加载端口：分包（本地 subpackage）、远程包（对象存储/CDN）、主包兜底都从这走 */
 export interface IBundleHost {
   /** 加载本地分包，引擎内部走 wx.loadSubpackage；超时由宿主实现抛错 */
@@ -182,8 +236,14 @@ export interface PlatformPorts {
   rank: IRankPort;
   /** 账号与个人信息操作（注销账号等） */
   profile?: IProfilePort;
+  /** T15 埋点上报，缺失时 app 层自动降级为只打印 */
+  telemetry?: ITelemetryPort;
+  /** 埋点待发队列的本地存储 */
+  storage?: IStoragePort;
   /** 调试日志落盘，缺失时上层自动跳过 */
   debug?: IDebugPort;
+  /** T38 激励视频四态播放；缺失时上层退回模拟播放 */
+  ad?: IAdPort;
   /** boot.get 一口价；有则启动只打一次云函数 */
   boot?: () => Promise<BootPayload>;
   ping: () => Promise<{ serverTime: number; env: string; configVersion: string; seasonId: string; openid?: string }>;
@@ -195,6 +255,13 @@ export interface PlatformOptions {
   envId?: string;
   /** 是否强制假服务（编辑器里没有 wx 时自动回退） */
   forceFake?: boolean;
+  /**
+   * 未同意隐私协议时的本地模式：不初始化 wx.cloud、不联网/不上报，
+   * 云能力（存档/榜单/远程配置/埋点）走内存假实现；本地存储仍持久化，进度只存本机。
+   */
+  localOnly?: boolean;
+  /** T38 四个广告位单元 ID；为空时退回模拟播放 */
+  adUnits?: Record<string, string>;
   log?: (...args: any[]) => void;
 }
 

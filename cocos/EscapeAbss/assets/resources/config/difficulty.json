@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "maxDifficulty": 6,
+  "defaultPlayerMaxHp": 80,
+  "tiers": [
+    {
+      "id": 1,
+      "name": "D1 基础",
+      "unlock": "初始解锁",
+      "enemyHpScale": 1,
+      "intentDamageScale": 1,
+      "shopPriceScale": 1,
+      "playerHpScale": 1
+    },
+    {
+      "id": 2,
+      "name": "D2 熟练",
+      "unlock": "通关任意难度 1 次",
+      "enemyHpScale": 1,
+      "intentDamageScale": 1,
+      "shopPriceScale": 1.2,
+      "playerHpScale": 1
+    },
+    {
+      "id": 3,
+      "name": "D3 进阶",
+      "unlock": "通关 D2 1 次",
+      "enemyHpScale": 1.1,
+      "intentDamageScale": 1,
+      "shopPriceScale": 1.2,
+      "playerHpScale": 1
+    },
+    {
+      "id": 4,
+      "name": "D4 困难",
+      "unlock": "通关 D3 1 次",
+      "enemyHpScale": 1.1,
+      "intentDamageScale": 1.1,
+      "shopPriceScale": 1.2,
+      "playerHpScale": 1
+    },
+    {
+      "id": 5,
+      "name": "D5 专家",
+      "unlock": "通关 D4 1 次",
+      "enemyHpScale": 1.1,
+      "intentDamageScale": 1.1,
+      "shopPriceScale": 1.2,
+      "playerHpScale": 0.9
+    },
+    {
+      "id": 6,
+      "name": "D6 极限",
+      "unlock": "通关 D5 1 次",
+      "enemyHpScale": 1.1,
+      "intentDamageScale": 1.1,
+      "shopPriceScale": 1.2,
+      "playerHpScale": 0.9,
+      "node10Elite": true
+    }
+  ]
+}

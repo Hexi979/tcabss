@@ -1,3 +1,34 @@
 {
-  "__version__": "1.3.9"
+  "__version__": "1.3.9",
+  "textureCompressConfig": {
+    "userPreset": {
+      "3fGgUCSE9H2It/a1UdHqol": {
+        "name": "astc8_minigame",
+        "options": {
+          "miniGame": {
+            "astc_8x8": {
+              "quality": "medium"
+            }
+          }
+        },
+        "overwrite": {
+          "wechatgame": {
+            "astc_8x8": {
+              "quality": "medium"
+            }
+          }
+        }
+      },
+      "f6yPLWQ/dNuZ0vfR5Woq+a": {
+        "name": "astc6_minigame",
+        "options": {
+          "miniGame": {
+            "astc_6x6": {
+              "quality": "medium"
+            }
+          }
+        }
+      }
+    }
+  }
 }

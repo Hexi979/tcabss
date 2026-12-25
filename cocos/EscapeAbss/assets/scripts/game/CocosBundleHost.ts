@@ -45,15 +45,117 @@ export class CocosBundleHost implements IBundleHost {
         );
     }
 
-    loadSubpackage(name: string, opts: { version?: string; timeoutMs: number }): Promise<void> {
+    async loadSubpackage(name: string, opts: { version?: string; timeoutMs: number }): Promise<void> {
         this.log(`分包 ${name} 开始加载${opts.version ? `（v${opts.version}）` : ''}`);
-        return this.load(name, opts);
+        await this.preloadWechatSubpackage(name);
+        try {
+            await this.load(name, opts);
+        } catch (err) {
+            await this.diagnoseWechatPackage(name, err);
+            throw err;
+        }
     }
 
-    loadRemote(name: string, _baseUrl: string, opts: { version: string; timeoutMs: number }): Promise<void> {
-        // 远程地址由引擎从 settings.assets.server 读取，这里只校验地址是否已注入
+    /**
+     * 真机偶发 wx.loadSubpackage 已 success，但 config.json 尚未可被文件系统读取。
+     * 这里先主动加载并等待文件可见，避免引擎紧接着读配置直接进入回退。
+     */
+    private async preloadWechatSubpackage(name: string): Promise<void> {
+        const wxApi = (globalThis as any).wx;
+        if (!wxApi || typeof wxApi.loadSubpackage !== 'function') return;
+
+        await new Promise<void>((resolve) => {
+            let settled = false;
+            const finish = () => {
+                if (!settled) {
+                    settled = true;
+                    resolve();
+                }
+            };
+            try {
+                const task = wxApi.loadSubpackage({
+                    name,
+                    success: () => {
+                        this.log(`微信分包 ${name} loadSubpackage success`);
+                        finish();
+                    },
+                    fail: (res: any) => {
+                        this.log(`微信分包 ${name} loadSubpackage fail: ${res?.errMsg || res}`);
+                        finish();
+                    },
+                });
+                if (task && typeof task.onProgressUpdate === 'function') {
+                    task.onProgressUpdate(() => undefined);
+                }
+            } catch (e) {
+                this.log(`微信分包 ${name} loadSubpackage 异常：${e?.message || e}`);
+                finish();
+            }
+            setTimeout(finish, 8000);
+        });
+
+        const configPath = `subpackages/${name}/config.json`;
+        const deadline = Date.now() + 5000;
+        while (Date.now() < deadline) {
+            if (this.wechatFileExists(configPath)) return;
+            await new Promise((resolve) => setTimeout(resolve, 250));
+        }
+        this.log(`微信分包 ${name} 等待 ${configPath} 可见超时`);
+    }
+
+    private wechatFileExists(path: string): boolean {
+        const wxApi = (globalThis as any).wx;
+        const fs = wxApi?.getFileSystemManager?.();
+        if (!fs || typeof fs.accessSync !== 'function') return true;
+        try {
+            fs.accessSync(path);
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
+    private async diagnoseWechatPackage(name: string, err: unknown): Promise<void> {
+        const wxApi = (globalThis as any).wx;
+        const fs = wxApi?.getFileSystemManager?.();
+        if (!fs || typeof fs.readdirSync !== 'function') return;
+        const root = `subpackages/${name}`;
+        try {
+            const entries = fs.readdirSync(root);
+            this.log(`[art-diag] ${root} entries=${JSON.stringify(entries)}`);
+        } catch (e: any) {
+            this.log(`[art-diag] ${root} readdir failed: ${e?.message || e}`);
+        }
+        try {
+            const parentEntries = fs.readdirSync('subpackages');
+            this.log(`[art-diag] subpackages entries=${JSON.stringify(parentEntries)}`);
+        } catch (e: any) {
+            this.log(`[art-diag] subpackages readdir failed: ${e?.message || e}`);
+        }
+        this.log(`[art-diag] ${name} load error: ${(err as any)?.message || err}`);
+    }
+
+    private loadUrl(url: string, opts: { version?: string; timeoutMs: number }): Promise<void> {
+        return withTimeout(
+            new Promise<void>((resolve, reject) => {
+                const options: AssetManager.LoadBundleOptions = opts.version ? { version: opts.version } : {};
+                assetManager.loadBundle(url, options, (err: Error | null, bundle: AssetManager.Bundle) => {
+                    if (err) reject(err);
+                    else if (!bundle) reject(new Error(`bundle ${url} 为空`));
+                    else resolve();
+                });
+            }),
+            opts.timeoutMs,
+            `bundle ${url}`,
+        );
+    }
+
+    loadRemote(name: string, baseUrl: string, opts: { version: string; timeoutMs: number }): Promise<void> {
+        // 直接传远程绝对 URL，避免 settings 未注入时退化成 assets/<name> 的本地读文件。
+        const root = baseUrl.replace(/\/+$/, '');
+        const url = root ? `${root}/remote/${name}` : name;
         this.log(`远程包 ${name} 开始下载（v${opts.version}）`);
-        return this.load(name, { version: opts.version, timeoutMs: opts.timeoutMs });
+        return this.loadUrl(url, { version: opts.version, timeoutMs: opts.timeoutMs });
     }
 
     loadBuiltin(name: string): Promise<void> {

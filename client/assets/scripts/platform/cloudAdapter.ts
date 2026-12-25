@@ -25,6 +25,9 @@ import {
   RankSelfResult,
   RankSubmitManyResult,
   RankSubmitResult,
+  ITelemetryPort,
+  TraceEvent,
+  TraceSendResult,
 } from './types';
 
 const FN = {
@@ -32,6 +35,7 @@ const FN = {
   config: 'config',
   profile: 'profile',
   rank: 'rank',
+  log: 'log',
 } as const;
 
 const RETRYABLE = new Set([5001, 5002]);
@@ -45,7 +49,7 @@ export interface CloudAdapterOptions {
   log?: (...args: any[]) => void;
 }
 
-export class CloudAdapter implements ICloudPort, IConfigPort, IRankPort, IProfilePort {
+export class CloudAdapter implements ICloudPort, IConfigPort, IRankPort, IProfilePort, ITelemetryPort {
   private readonly call: CallFn;
   private readonly timeoutMs: number;
   private readonly retries: number;
@@ -220,6 +224,13 @@ export class CloudAdapter implements ICloudPort, IConfigPort, IRankPort, IProfil
   /** 注销账号：删除本人存档、榜单记录、玩家档案及本人频控计数 */
   async deleteAccount(): Promise<AccountDeleteResult> {
     return this.invoke<AccountDeleteResult>(FN.profile, 'profile.deleteAccount', {});
+  }
+
+  // ---- ITelemetryPort：T15 埋点批量上报 ----
+  /** 单次最多 50 条，超过由客户端分批；失败抛出交由 TraceLogger 退避重试 */
+  async send(events: TraceEvent[]): Promise<TraceSendResult> {
+    const batch = events.slice(0, 50);
+    return this.invoke<TraceSendResult>(FN.log, 'log.push', { events: batch });
   }
 }
 

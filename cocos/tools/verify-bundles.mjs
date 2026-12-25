@@ -25,7 +25,7 @@ const ok = (cond, msg, extra = '') => {
 };
 
 ok(!!server, 'settings.assets.server 已配置', server);
-ok(subs.length === 2, '两个普通分包已声明', subs.join(' / '));
+ok(subs.length === 3, '三个普通分包已声明', subs.join(' / '));
 
 for (const name of subs) {
   const declared = (gameJson.subpackages ?? []).find((s) => s.name === name);

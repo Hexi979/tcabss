@@ -9,7 +9,7 @@
     "isBundle": true,
     "bundleName": "art-p2",
     "priority": 3,
-    "compressionType": "merge_dep",
+    "compressionType": "subpackage",
     "isRemote": false
   }
 }

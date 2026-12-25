@@ -1,5 +1,5 @@
 /**
- * 《逃出 Abss》云开发 MVP —— 13 个接口的统一实现
+ * 《逃出 Abss》云开发 MVP —— 14 个接口的统一实现
  * 纯逻辑：不 import wx-server-sdk，由各云函数注入 { db, openid, isAdmin, now, env }。
  * 这样同一份代码可以在本地假数据库上跑契约测试，也能原样部署。
  */
@@ -12,6 +12,7 @@ const COLL = {
   PLAYERS: 'players',
   RATE: 'rate_limits',
   SNAPSHOTS: 'config_snapshots',
+  EVENTS: 'event_logs',
 };
 
 const SAVE_MAX_BYTES = 8 * 1024;
@@ -42,6 +43,7 @@ const RATE_RULES = {
   'rank.submitMany': [5, 60e3],
   'rank.list': [30, 60e3],
   'rank.self': [30, 60e3],
+  'log.push': [20, 60e3],
   'boot.get': [6, 3600e3],
   ping: [60, 60e3],
 };
@@ -647,7 +649,7 @@ async function adminBan(ctx, data) {
   return ok(ctx, { bannedUntil: until });
 }
 
-// 一次性初始化：建 6 个集合。已存在视为成功，不报错。
+// 一次性初始化：建 7 个集合（T15 新增 event_logs）。已存在视为成功，不报错。
 // bootstrap 阶段允许无管理员身份执行（仅建集合、幂等、无破坏性），方便环境初次拉起。
 async function adminInitSchema(ctx) {
   const names = Object.values(COLL);
@@ -683,6 +685,75 @@ async function adminSchemaStatus(ctx) {
   return ok(ctx, { status });
 }
 
+// ---------- T15 埋点：四个事件 + 局内链路 ----------
+
+/** 只收这四类事件；新增事件必须先改这里，防止客户端乱塞字段 */
+const TRACE_EVENTS = ['run_start', 'run_clear', 'run_fail', 'ad_result'];
+const TRACE_BATCH_MAX = 50;
+const TRACE_PROPS_MAX = 1024;
+const TRACE_TS_TOLERANCE = 7 * 24 * 3600e3;
+
+/**
+ * 批量上报：一局四类事件（run_start / run_clear / run_fail / ad_result）共用一个 runId，
+ * seq 局内自增，服务端按 receivedAt 入库，按 runId 即可回放整条链路。
+ */
+async function logPush(ctx, data) {
+  if (!(await checkRate(ctx, 'log.push'))) return fail(ctx, CODES.RATE_LIMIT, '上报过于频繁');
+  const list = data && Array.isArray(data.events) ? data.events : [];
+  if (!list.length) return fail(ctx, CODES.BAD_PARAM, '缺少 events');
+  if (list.length > TRACE_BATCH_MAX) return fail(ctx, CODES.BAD_PARAM, `单批最多 ${TRACE_BATCH_MAX} 条`);
+
+  const now = ctx.now();
+  const dropped = [];
+  let accepted = 0;
+  for (let i = 0; i < list.length; i += 1) {
+    const ev = list[i];
+    const invalid = invalidTraceEvent(ev, now);
+    if (invalid) {
+      dropped.push({ index: i, reason: invalid });
+      continue;
+    }
+    const props = ev.props && typeof ev.props === 'object' ? ev.props : {};
+    let serialized;
+    try {
+      serialized = JSON.stringify(props);
+    } catch (e) {
+      dropped.push({ index: i, reason: 'props_not_serializable' });
+      continue;
+    }
+    if (serialized.length > TRACE_PROPS_MAX) {
+      dropped.push({ index: i, reason: 'props_too_large' });
+      continue;
+    }
+    const platform = typeof props.platform === 'string' ? props.platform.slice(0, 16) : 'unknown';
+    await addDoc(ctx, COLL.EVENTS, {
+      openid: ctx.openid,
+      event: ev.event,
+      runId: String(ev.runId).slice(0, 64),
+      seq: Number(ev.seq),
+      ts: Number(ev.ts),
+      ver: String(ev.ver || '').slice(0, 16),
+      platform,
+      props,
+      receivedAt: now,
+      env: ctx.env || '',
+    });
+    accepted += 1;
+  }
+  return ok(ctx, { accepted, dropped, serverTime: now });
+}
+
+function invalidTraceEvent(ev, now) {
+  if (!ev || typeof ev !== 'object') return 'event_invalid';
+  if (TRACE_EVENTS.indexOf(ev.event) === -1) return 'event_not_allowed';
+  if (typeof ev.runId !== 'string' || !ev.runId || ev.runId.length > 64) return 'run_id_invalid';
+  const seq = Number(ev.seq);
+  if (!Number.isInteger(seq) || seq <= 0 || seq > 1e6) return 'seq_invalid';
+  const ts = Number(ev.ts);
+  if (!Number.isFinite(ts) || Math.abs(now - ts) > TRACE_TS_TOLERANCE) return 'ts_invalid';
+  return '';
+}
+
 const ACTIONS = {
   'save.get': saveGet,
   'save.put': savePut,
@@ -695,6 +766,7 @@ const ACTIONS = {
   'rank.submitMany': rankSubmitMany,
   'rank.list': rankList,
   'rank.self': rankSelf,
+  'log.push': logPush,
   ping,
   'admin.configPublish': adminPublish,
   'admin.configRollback': adminRollback,
@@ -709,6 +781,7 @@ const FUNCTION_ACTIONS = {
   config: ['config.get', 'boot.get'],
   profile: ['profile.get', 'profile.deleteAccount'],
   rank: ['rank.submit', 'rank.submitMany', 'rank.list', 'rank.self'],
+  log: ['log.push'],
   admin: ['admin.configPublish', 'admin.configRollback', 'admin.seasonReset', 'admin.banPlayer', 'admin.initSchema', 'admin.schemaStatus'],
 };
 

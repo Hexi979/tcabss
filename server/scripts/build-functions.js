@@ -8,7 +8,7 @@ const path = require('path');
 
 const root = path.resolve(__dirname, '..');
 const src = path.join(root, 'shared', 'core.js');
-const fns = ['save', 'config', 'profile', 'rank', 'admin'];
+const fns = ['save', 'config', 'profile', 'rank', 'admin', 'log'];
 
 if (!fs.existsSync(src)) {
   console.error('缺少 shared/core.js');

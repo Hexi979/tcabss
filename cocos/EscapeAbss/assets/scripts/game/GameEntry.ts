@@ -4,17 +4,23 @@
  *   启动拉配置 → 逐节点后台写存档 → 结算一次批量提交榜。
  * 编辑器预览没有 wx 时 createPlatform 自动回退 FakeService，所以场景里也能跑通。
  */
-import { _decorator, Color, Component, Game, game, Graphics, Label, Layers, Node, ResolutionPolicy, settings, UITransform, view } from 'cc';
+import { _decorator, Color, Component, DEBUG, Game, game, Graphics, Label, Layers, Node, ResolutionPolicy, settings, Sprite, UITransform, view } from 'cc';
+import { ArtService } from '../view/art/ArtService';
 import { BootService } from '../app/boot';
 import { BundleLoader, defaultBundleSpecs } from '../app/bundleLoader';
 import { RunSession } from '../app/runSession';
+import { RunSaveStore } from '../app/runSaveStore';
 import { SaveQueue } from '../app/saveQueue';
-import { SettlementService } from '../app/settle';
 import { createPlatform, PlatformPorts } from '../platform';
-import { openBattle } from '../view/battle/BattleView';
-import { openRun } from '../view/run/RunView';
+import { openBattle, openCardLab, openEnemyLab } from '../view/battle/BattleView';
+import { openRun, type RunHandle } from '../view/run/RunView';
+import { AudioService } from '../view/audio/AudioService';
 import { createCocosCache } from './ConfigCacheStore';
 import { CocosBundleHost, LocalVersionStore } from './CocosBundleHost';
+import { loadGameConfig } from './GameConfig';
+import { loadDifficultyProgress, saveDifficultyProgress } from './DifficultyStore';
+import { loadUnlockProgress, saveUnlockProgress } from './CardUnlockStore';
+import { hasConsent, showConsent } from '../view/legal/PrivacyConsent';
 
 const { ccclass } = _decorator;
 
@@ -32,14 +38,55 @@ export class GameEntry extends Component {
     private platform: PlatformPorts | null = null;
     private session: RunSession | null = null;
     private bundles: BundleLoader | null = null;
+    private runHandle: RunHandle | null = null;
+    /** T20：五份 JSON 未加载完成前，入口按钮先拦住，避免拿空配置开局 */
+    private configReady = false;
+    /** T06：当前会话是否为拒绝隐私协议后的仅本地模式；供 HUD 按钮闭包读取 */
+    private localOnly = false;
+    /** 正式开始页美术节点（art-main 就绪后填充；缺失时保留纯文字降级） */
+    private titleBgNode: Node | null = null;
+    private titleBgSprite: Sprite | null = null;
+    private titleLogoNode: Node | null = null;
+    private titleLogoSprite: Sprite | null = null;
+    private titleLabelNode: Node | null = null;
+    private startBtnArt: Node | null = null;
+    private startBtnSprite: Sprite | null = null;
+    private startBtnBg: Graphics | null = null;
 
     onLoad(): void {
+        // 主动接住微信内存告警，闪退前至少能在 vConsole 留下最后一级内存状态
+        const wxApi = (globalThis as any).wx;
+        if (wxApi?.onMemoryWarning) {
+            wxApi.onMemoryWarning((res: { level?: number }) => {
+                console.warn(`[mem] 微信内存警告 level=${res?.level ?? '-'}`);
+                this.log(`[mem] 微信内存警告 level=${res?.level ?? '-'}`);
+            });
+        }
+
         // 运行时强制竖版设计分辨率：固定宽度 720，高度按机型延伸
         view.setDesignResolutionSize(DESIGN_W, DESIGN_H, ResolutionPolicy.FIXED_WIDTH);
-        this.buildHud();
+        const host = this.buildHud();
         this.log(`分辨率 ${DESIGN_W}x${DESIGN_H} · 可视区 ${Math.round(view.getVisibleSize().width)}x${Math.round(view.getVisibleSize().height)}`);
         this.log(`环境 ${ENV_ID}`);
-        void this.runDemo();
+
+        // T06：首次启动先取得协议同意；未同意前不加载配置、不初始化云开发。
+        if (hasConsent()) {
+            void this.runDemo(false);
+        } else {
+            showConsent(host, {
+                onAgree: () => {
+                    this.log('已同意用户协议与隐私政策');
+                    void this.runDemo(false);
+                },
+                onLocal: () => {
+                    this.log('用户选择仅本地游玩：不初始化云开发，进度仅存本机');
+                    void this.runDemo(true);
+                },
+                onExit: () => {
+                    this.log('用户选择退出游戏');
+                },
+            });
+        }
 
         // 切后台/小游戏隐藏前把队列排空，避免丢节点存档
         game.on(Game.EVENT_HIDE, this.onHide, this);
@@ -47,37 +94,41 @@ export class GameEntry extends Component {
 
     onDestroy(): void {
         game.off(Game.EVENT_HIDE, this.onHide, this);
+        this.runHandle = null;
     }
 
     private onHide(): void {
+        // T28：先让爬塔把当前节点状态写本地，再排空云端写队列
+        this.runHandle?.flush();
         void this.session?.flush();
     }
 
-    private async runDemo(): Promise<void> {
+    private async runDemo(localOnly = false): Promise<void> {
         const started = Date.now();
+        this.localOnly = localOnly;
         try {
-            this.platform = createPlatform({ envId: ENV_ID, log: (t: string) => this.log(t) });
-            this.log(`平台模式 ${this.platform.mode}`);
+            const configStarted = Date.now();
+            const summary = await loadGameConfig();
+            this.configReady = true;
+            this.log(`配置表 T20 已加载 cards=${summary.cards} starter=${summary.starterCards} enemies=${summary.enemies} nodes=${summary.nodes} D=${summary.difficulties} ad=${summary.adTotalCap} · ${Date.now() - configStarted}ms`);
 
-            // T14：先建资源包加载器，节点 0 前把第一段美术拉齐再继续
-            this.setupBundles();
-            await this.preloadBundles(0);
-
-            const t0 = Date.now();
-            const boot = await new BootService({
-                config: this.platform.config,
-                cache: createCocosCache(),
-                boot: this.platform.boot,
-                ping: this.platform.ping,
+            this.platform = createPlatform({
+                envId: ENV_ID,
+                adUnits: summary.adUnitIds,
+                localOnly,
                 log: (t: string) => this.log(t),
-            }).boot();
-            this.log(`配置 ${boot.version} · 来源 ${boot.source}${boot.refreshing ? '（后台校验）' : ''} · 赛季 ${boot.seasonId ?? '-'} · ${Date.now() - t0}ms`);
+            });
+            this.log(`平台模式 ${this.platform.mode}${localOnly ? '（本地模式：云存档/榜单/远程配置/上报不可用）' : ''}`);
 
+            // T28：会话与本地断点先建好，爬塔按钮随时打开都能读写同一个 session
             const queue = new SaveQueue({ cloud: this.platform.cloud, log: (t: string) => this.log(t) });
+            const local = new RunSaveStore(this.platform.storage ?? null, (t: string) => this.log(t));
             this.session = new RunSession({
                 cloud: this.platform.cloud,
                 queue,
+                local,
                 snapshot: {
+                    saveVersion: 2,
                     runId: `cocos-${started}`,
                     difficulty: 1,
                     node: 0,
@@ -90,26 +141,27 @@ export class GameEntry extends Component {
                 log: (t: string) => this.log(t),
             });
 
-            for (const node of [0, 3, 6, 9, 12]) {
-                const sw = Date.now();
-                await this.preloadBundles(node);
-                await this.session.commitNode(node, { hp: Math.max(1, 80 - node * 4), turns: node * 2 }, { background: true });
-                this.log(`节点 ${node} 入队 ${Date.now() - sw}ms（待写 ${queue.pending}）`);
-            }
+            // T14：先建资源包加载器，节点 0 前把第一段美术拉齐再继续
+            this.setupBundles();
+            // 分包预载即使异常也不应阻断标题美术：applyTitleArt 内部会自行 loadBundle 重试。
+            await this.preloadBundles(0).catch(() => undefined);
+            if (!DEBUG) void this.applyTitleArt();
+            // T41：首版全套美术/音频接入。标题阶段先把剩余分包与远程包在后台拉齐，
+            // BattleView 的 ArtService 会等待已在加载中的同一个 Bundle，不会重复 loadBundle。
+            void this.preloadBundles(12).then(() => this.log('全量美术包预载结束'));
+            void AudioService.preloadAll().then((n) => this.log(`音频已加载 ${n}/15`));
+            void AudioService.playBgm('bgm_title');
 
-            const settleStarted = Date.now();
-            const settlePromise = new SettlementService(this.platform.rank, (t: string) => this.log(t)).settle({
-                run: this.session.snapshot,
-                cleared: true,
-                finishedAt: Date.now(),
-            });
-
-            await this.session.flush();
-            this.log(`flush 完成 ${Date.now() - settleStarted}ms（写入 ${queue.snapshot.written} 失败 ${queue.snapshot.failed}）`);
-
-            const settlement = await settlePromise;
-            this.log(`结算 ${settlement.map((s) => `${s.boardId}=${s.result.point}`).join(' / ')}`);
-            this.log(`总耗时 ${Date.now() - started}ms`);
+            const t0 = Date.now();
+            const boot = await new BootService({
+                config: this.platform.config,
+                cache: createCocosCache(),
+                boot: this.platform.boot,
+                ping: this.platform.ping,
+                log: (t: string) => this.log(t),
+            }).boot();
+            this.log(`配置 ${boot.version} · 来源 ${boot.source}${boot.refreshing ? '（后台校验）' : ''} · 赛季 ${boot.seasonId ?? '-'} · ${Date.now() - t0}ms`);
+            this.log(`启动完成 ${Date.now() - started}ms；断点由爬塔入口读取（本地优先、云端兜底）`);
             const vs = view.getVisibleSize();
             this.log(`尺寸复核 可视 ${Math.round(vs.width)}x${Math.round(vs.height)}`);
         } catch (e: any) {
@@ -133,8 +185,10 @@ export class GameEntry extends Component {
                 return undefined;
             }
         };
-        const baseUrl = String(qs('server') ?? '').replace(/\/$/, '');
-        const vers: Record<string, string> = qs('bundleVers') ?? {};
+        // 双保险：部分构建进程里 querySettings 会漏掉 server/subpackages，但原始 settings 仍在。
+        const rawAssets: Record<string, any> = (settings as any)?._settings?.assets ?? {};
+        const baseUrl = String(qs('server') ?? rawAssets.server ?? '').replace(/\/$/, '');
+        const vers: Record<string, string> = qs('bundleVers') ?? rawAssets.bundleVers ?? {};
         this.bundles = new BundleLoader({
             host: new CocosBundleHost((t: string) => this.log(t)),
             store: new LocalVersionStore(),
@@ -153,7 +207,7 @@ export class GameEntry extends Component {
 
     // ---------- 简易 HUD：不依赖美术资源，纯 Label 输出 ----------
 
-    private buildHud(): void {
+    private buildHud(): Node {
         const canvas = this.node.scene?.getChildByName('Canvas');
         const host = canvas ?? this.node;
         // 必须用 view 的可视区，不能用 Canvas 的 UITransform：
@@ -168,8 +222,9 @@ export class GameEntry extends Component {
         // 深色底板：模拟器/真机上纯黑清屏时也能看清文字
         const panel = new Node('HudBg');
         panel.layer = Layers.Enum.UI_2D;
-        panel.setSiblingIndex(0);
         host.addChild(panel);
+        // 注意：必须先 addChild 再调整层级，否则 Canvas 已有子节点时 HudBg 仍排在后面。
+        panel.setSiblingIndex(0);
         const pui = panel.addComponent(UITransform);
         pui.setContentSize(w, h);
         const g = panel.addComponent(Graphics);
@@ -196,6 +251,7 @@ export class GameEntry extends Component {
         label.enableWrapText = true;
         this.label = label;
         this.render();
+        if (!DEBUG) node.active = false;
 
         // T21：HUD 底部放一个“战斗试玩”入口，纯代码 UI，不需要美术资源
         const btn = new Node('BattleDemoBtn');
@@ -218,6 +274,7 @@ export class GameEntry extends Component {
         label2.string = '战斗试玩（T21）';
         btn.on(Node.EventType.TOUCH_END, () => {
             this.log('打开战斗试玩');
+            if (!this.requireConfig()) return;
             try {
                 openBattle(host);
             } catch (e: any) {
@@ -230,24 +287,58 @@ export class GameEntry extends Component {
         const runBtn = new Node('RunDemoBtn');
         runBtn.layer = Layers.Enum.UI_2D;
         host.addChild(runBtn);
-        runBtn.addComponent(UITransform).setContentSize(260, 64);
-        runBtn.setPosition(0, -h / 2 + 160);
+        runBtn.addComponent(UITransform).setContentSize(320, 106);
+        runBtn.setPosition(0, -h / 2 + (DEBUG ? 190 : 250));
         const rb = runBtn.addComponent(Graphics);
         rb.fillColor = new Color(74, 110, 92, 255);
-        rb.rect(-130, -32, 260, 64);
+        rb.rect(-160, -53, 320, 106);
         rb.fill();
+        this.startBtnBg = rb;
+        const startArtNode = new Node('StartBtnArt');
+        startArtNode.layer = Layers.Enum.UI_2D;
+        runBtn.addChild(startArtNode);
+        startArtNode.addComponent(UITransform).setContentSize(320, 106);
+        const startArtSprite = startArtNode.addComponent(Sprite);
+        startArtSprite.sizeMode = Sprite.SizeMode.CUSTOM;
+        startArtSprite.type = Sprite.Type.SIMPLE;
+        startArtNode.active = false;
+        this.startBtnArt = startArtNode;
+        this.startBtnSprite = startArtSprite;
         const rl = new Node('RunDemoLabel');
         rl.layer = Layers.Enum.UI_2D;
         runBtn.addChild(rl);
-        rl.addComponent(UITransform).setContentSize(250, 56);
+        rl.addComponent(UITransform).setContentSize(300, 90);
         const label3 = rl.addComponent(Label);
-        label3.fontSize = 24;
-        label3.color = new Color(225, 240, 230, 255);
-        label3.string = '爬塔试玩（T22）';
+        label3.fontSize = 30;
+        label3.lineHeight = 38;
+        label3.color = new Color(245, 250, 245, 255);
+        label3.string = DEBUG ? '爬塔试玩（T22）' : '开始游戏';
         runBtn.on(Node.EventType.TOUCH_END, () => {
             this.log('打开爬塔试玩');
+            if (!this.requireConfig()) return;
             try {
-                openRun(host);
+                if (this.runHandle) return;
+                this.runHandle = openRun(host, {
+                    telemetry: this.platform?.telemetry,
+                    storage: this.platform?.storage,
+                    session: this.session,
+                    difficultyStore: {
+                        load: loadDifficultyProgress,
+                        save: saveDifficultyProgress,
+                    },
+                    unlockStore: {
+                        load: loadUnlockProgress,
+                        save: saveUnlockProgress,
+                    },
+                    ad: this.platform?.ad,
+                    ver: '0.1.0',
+                    platform: this.platform?.mode === 'cloud' ? 'wechat' : 'editor',
+                    localOnly: this.localOnly,
+                    rank: this.platform?.rank ?? null,
+                    onExit: () => {
+                        this.runHandle = null;
+                    },
+                });
             } catch (e: any) {
                 const msg = String(e?.stack ?? e?.message ?? e);
                 console.error('[run] open 失败', msg);
@@ -255,7 +346,174 @@ export class GameEntry extends Component {
             }
         }, this);
 
+        // T23：32 张全卡演练，三只木桩不还手，逐张验证卡牌效果
+        const labBtn = new Node('CardLabBtn');
+        labBtn.layer = Layers.Enum.UI_2D;
+        host.addChild(labBtn);
+        labBtn.addComponent(UITransform).setContentSize(260, 64);
+        labBtn.setPosition(0, -h / 2 + 240);
+        const lb = labBtn.addComponent(Graphics);
+        lb.fillColor = new Color(112, 86, 140, 255);
+        lb.rect(-130, -32, 260, 64);
+        lb.fill();
+        const ll = new Node('CardLabLabel');
+        ll.layer = Layers.Enum.UI_2D;
+        labBtn.addChild(ll);
+        ll.addComponent(UITransform).setContentSize(250, 56);
+        const label4 = ll.addComponent(Label);
+        label4.fontSize = 24;
+        label4.color = new Color(236, 226, 250, 255);
+        label4.string = '卡牌演练（T23）';
+        labBtn.on(Node.EventType.TOUCH_END, () => {
+            this.log('打开卡牌演练');
+            if (!this.requireConfig()) return;
+            try {
+                openCardLab(host);
+            } catch (e: any) {
+                const msg = String(e?.stack ?? e?.message ?? e);
+                console.error('[battle] lab 失败', msg);
+                this.log(`卡牌演练打开失败：${msg.split('\n')[0]}`);
+            }
+        }, this);
+
+        // T24：敌人演练，三敌同屏验证击晕、蓄力、多段与各自独立结算
+        const enemyLabBtn = new Node('EnemyLabBtn');
+        enemyLabBtn.layer = Layers.Enum.UI_2D;
+        host.addChild(enemyLabBtn);
+        enemyLabBtn.addComponent(UITransform).setContentSize(260, 64);
+        enemyLabBtn.setPosition(0, -h / 2 + 320);
+        const eb = enemyLabBtn.addComponent(Graphics);
+        eb.fillColor = new Color(132, 92, 64, 255);
+        eb.rect(-130, -32, 260, 64);
+        eb.fill();
+        const el = new Node('EnemyLabLabel');
+        el.layer = Layers.Enum.UI_2D;
+        enemyLabBtn.addChild(el);
+        el.addComponent(UITransform).setContentSize(250, 56);
+        const label5 = el.addComponent(Label);
+        label5.fontSize = 24;
+        label5.color = new Color(255, 235, 214, 255);
+        label5.string = '敌人演练（T24）';
+        enemyLabBtn.on(Node.EventType.TOUCH_END, () => {
+            this.log('打开敌人演练');
+            if (!this.requireConfig()) return;
+            try {
+                openEnemyLab(host);
+            } catch (e: any) {
+                const msg = String(e?.stack ?? e?.message ?? e);
+                console.error('[battle] enemy lab 失败', msg);
+                this.log(`敌人演练打开失败：${msg.split('\n')[0]}`);
+            }
+        }, this);
+
+        if (!DEBUG) {
+            btn.active = false;
+            labBtn.active = false;
+            enemyLabBtn.active = false;
+
+            const titleNode = new Node('ReleaseTitle');
+            titleNode.layer = Layers.Enum.UI_2D;
+            host.addChild(titleNode);
+            titleNode.addComponent(UITransform).setContentSize(w - 80, 92);
+            const titleLabel = titleNode.addComponent(Label);
+            titleLabel.fontSize = 58;
+            titleLabel.lineHeight = 72;
+            titleLabel.color = new Color(235, 244, 255, 255);
+            titleLabel.string = '逃出深渊';
+            titleNode.setPosition(0, h / 2 - 260);
+            this.titleLabelNode = titleNode;
+
+            // 标题 logo：art-main 就绪后替换文字标题
+            const logoNode = new Node('ReleaseTitleLogo');
+            logoNode.layer = Layers.Enum.UI_2D;
+            host.addChild(logoNode);
+            logoNode.addComponent(UITransform).setContentSize(472, 142);
+            const logoSprite = logoNode.addComponent(Sprite);
+            logoSprite.sizeMode = Sprite.SizeMode.CUSTOM;
+            logoSprite.type = Sprite.Type.SIMPLE;
+            logoNode.setPosition(0, h / 2 - 260);
+            logoNode.active = false;
+            this.titleLogoNode = logoNode;
+            this.titleLogoSprite = logoSprite;
+
+            const subtitleNode = new Node('ReleaseSubtitle');
+            subtitleNode.layer = Layers.Enum.UI_2D;
+            host.addChild(subtitleNode);
+            subtitleNode.addComponent(UITransform).setContentSize(w - 80, 44);
+            const subtitleLabel = subtitleNode.addComponent(Label);
+            subtitleLabel.fontSize = 24;
+            subtitleLabel.lineHeight = 34;
+            subtitleLabel.color = new Color(176, 232, 210, 255);
+            subtitleLabel.enableOutline = true;
+            subtitleLabel.outlineColor = new Color(8, 16, 22, 235);
+            subtitleLabel.outlineWidth = 2;
+            subtitleLabel.string = '竖屏策略卡牌脱出';
+            subtitleNode.setPosition(0, h / 2 - 365);
+
+            // 标题背景：盖在纯色 HudBg 之上，按屏幕比例铺满；加载失败保留深色底
+            const bgNode = new Node('ReleaseTitleBg');
+            bgNode.layer = Layers.Enum.UI_2D;
+            host.addChild(bgNode);
+            bgNode.setSiblingIndex(panel.getSiblingIndex() + 1);
+            const bgUi = bgNode.addComponent(UITransform);
+            const bgScale = Math.max(w / 750, h / 1334);
+            bgUi.setContentSize(750 * bgScale, 1334 * bgScale);
+            const bgSprite = bgNode.addComponent(Sprite);
+            bgSprite.sizeMode = Sprite.SizeMode.CUSTOM;
+            bgSprite.type = Sprite.Type.SIMPLE;
+            bgNode.setPosition(0, 0);
+            bgNode.active = false;
+            this.titleBgNode = bgNode;
+            this.titleBgSprite = bgSprite;
+        }
+
         console.log(`HUD 建立：Canvas ${w}x${h}，layer=${node.layer}，父节点=${host.name}`);
+        return host;
+    }
+
+    /**
+     * 正式开始页美术：背景 / 标题 logo / 开始按钮，均来自 art-main；缺帧时保留纯文字与绿按钮降级。
+     * 真机首次分包可能慢或偶发失败，标题页停留期间做有限重试，避免一次失败就永久纯色底。
+     */
+    private async applyTitleArt(): Promise<void> {
+        const maxAttempts = 5;
+        for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+            if (!this.titleBgNode?.isValid) return; // 已离开首页、节点销毁
+            const ok = await this.tryApplyTitleArt(attempt);
+            if (ok) return;
+            if (attempt < maxAttempts && this.titleBgNode?.isValid) {
+                await new Promise((resolve) => setTimeout(resolve, 1200));
+            }
+        }
+    }
+
+    private async tryApplyTitleArt(attempt: number): Promise<boolean> {
+        const bg = await ArtService.bg('title');
+        if (bg && this.titleBgNode?.isValid && this.titleBgSprite) {
+            this.titleBgSprite.spriteFrame = bg;
+            this.titleBgNode.active = true;
+        }
+        const logo = await ArtService.titleLogo();
+        if (logo && this.titleLogoNode?.isValid && this.titleLogoSprite) {
+            this.titleLogoSprite.spriteFrame = logo;
+            this.titleLogoNode.active = true;
+            if (this.titleLabelNode?.isValid) this.titleLabelNode.active = false;
+        }
+        const start = await ArtService.startButton();
+        if (start && this.startBtnArt?.isValid && this.startBtnSprite) {
+            this.startBtnSprite.spriteFrame = start;
+            this.startBtnArt.active = true;
+            if (this.startBtnBg?.isValid) this.startBtnBg.enabled = false;
+        }
+        const ok = !!bg && !!logo && !!start;
+        console.log(`[title-art] 第${attempt}次 bg=${!!bg} logo=${!!logo} start=${!!start}${ok ? ' 完成' : '，稍后重试'}`);
+        return ok;
+    }
+
+    private requireConfig(): boolean {
+        if (this.configReady) return true;
+        this.log('配置表尚未加载完成，请稍后再点');
+        return false;
     }
 
     private log(text: string): void {
@@ -271,6 +529,7 @@ export class GameEntry extends Component {
 
     /** 把日志交给平台调试端口落盘，方便离线读取（模拟器浮层会挡住部分文字） */
     private persist(): void {
+        if (!DEBUG) return;
         try {
             this.platform?.debug?.saveLog('__hud_log', this.lines.join('\n'));
         } catch (e) {

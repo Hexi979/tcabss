@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "CommonJS",
+    "moduleResolution": "node",
+    "outDir": "temp/t37",
+    "rootDir": ".",
+    "strict": false,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "declaration": false,
+    "sourceMap": false,
+    "types": ["node"],
+    "typeRoots": ["G:/Xcx/client/node_modules/@types"]
+  },
+  "include": [
+    "assets/scripts/domain/**/*.ts",
+    "assets/scripts/app/**/*.ts",
+    "assets/scripts/platform/**/*.ts",
+    "tools/simulate-t37.ts"
+  ]
+}

@@ -7,6 +7,7 @@ import { BootResult, BootService, ConfigCacheStore } from './boot';
 import { RunSession } from './runSession';
 import { SaveQueue } from './saveQueue';
 import { SettlementBoardResult, SettlementService } from './settle';
+import { DEFAULT_PLAYER_MAX_HP, difficultyTier, scaledPlayerMaxHp } from '../domain/run/difficulty';
 
 export interface FlowOptions {
   platform: PlatformPorts;
@@ -52,7 +53,7 @@ export async function runFullFlow(opts: FlowOptions): Promise<FlowResult> {
   log(`[flow] 启动就绪 ${boot.version} 用时 ${Date.now() - bootStarted}ms`);
 
   const difficulty = opts.difficulty ?? 1;
-  const maxHp = 80;
+  const maxHp = scaledPlayerMaxHp(DEFAULT_PLAYER_MAX_HP, 0, difficultyTier(difficulty));
   const nodePlan = opts.nodePlan ?? [0, 3, 6, 9, 12];
   const background = opts.backgroundSave !== false;
 

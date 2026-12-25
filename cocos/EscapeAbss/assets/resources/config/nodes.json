@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "branchAt": 5,
+  "branchLabels": {
+    "shop-first": "商店优先",
+    "battle-first": "战斗优先"
+  },
+  "layout": {
+    "start": {
+      "kind": "start",
+      "title": "起始状态",
+      "desc": "三选一，本局基调"
+    },
+    "fixedBefore": [
+      {
+        "kind": "battle",
+        "title": "第 1 节点 · 普通战",
+        "desc": "锈刀逃兵 1 只",
+        "enemyIds": [
+          "rust_deserter"
+        ]
+      },
+      {
+        "kind": "battle",
+        "title": "第 2 节点 · 普通战",
+        "desc": "拾荒者 2 只同屏",
+        "enemyIds": [
+          "scavenger",
+          "scavenger"
+        ]
+      },
+      {
+        "kind": "battle",
+        "title": "第 3 节点 · 普通战",
+        "desc": "锁链犬 1 只",
+        "enemyIds": [
+          "chain_hound"
+        ]
+      },
+      {
+        "kind": "camp",
+        "title": "第 4 节点 · 篝火",
+        "desc": "回血 20% 或强化 1 张牌"
+      }
+    ],
+    "mid": [
+      {
+        "kind": "shop",
+        "name": "商店",
+        "desc": "5 张卡 + 1 个删卡位，购买即入牌组"
+      },
+      {
+        "kind": "battle",
+        "name": "普通战",
+        "desc": "B 组 {count} 只同屏",
+        "descSingle": "{name}",
+        "enemyVariant": "node6"
+      },
+      {
+        "kind": "camp",
+        "name": "篝火",
+        "desc": "回血 20% 或强化 1 张牌"
+      },
+      {
+        "kind": "elite",
+        "name": "精英战",
+        "desc": "{name}",
+        "enemyVariant": "node8"
+      }
+    ],
+    "node9": {
+      "kind": "battle",
+      "title": "第 9 节点 · 普通战",
+      "desc": "磷火 3 只同屏",
+      "enemyVariant": "node9"
+    },
+    "node10": {
+      "kind": "battle",
+      "title": "第 10 节点 · 普通战",
+      "desc": "巡夜人 1 只",
+      "enemyVariant": "node10"
+    },
+    "node10Elite": {
+      "kind": "elite",
+      "title": "第 10 节点 · 精英战（D6）",
+      "desc": "{name} · D6 将普通战替换为精英战",
+      "enemyVariant": "node8"
+    },
+    "node11": {
+      "kind": "camp",
+      "title": "第 11 节点 · 篝火",
+      "desc": "决战前回血或强化"
+    },
+    "node12": {
+      "kind": "boss",
+      "title": "第 12 节点 · 首领战",
+      "desc": "深渊本体",
+      "enemyVariant": "node12"
+    }
+  },
+  "startStates": [
+    {
+      "id": "offense",
+      "name": "锋芒",
+      "desc": "所有攻击牌伤害 +15%，本局全部战斗生效",
+      "attackBonusPct": 0.15
+    },
+    {
+      "id": "tough",
+      "name": "坚韧",
+      "desc": "最大血量 +20，每回合结束获得护甲 +2",
+      "maxHpBonus": 20,
+      "endTurnArmor": 2
+    },
+    {
+      "id": "prepared",
+      "name": "筹备",
+      "desc": "每场战斗首回合能量 +1",
+      "openingEnergyBonus": 1
+    }
+  ],
+  "nodeHints": {
+    "0": "三选一，全局生效到本局结束；选错也能靠后面的牌组补救。",
+    "1": "锈刀逃兵血薄，先用攻击牌试手感，能量花完再结束回合。",
+    "2": "两只拾荒者同屏，先算护甲再决定打哪只。",
+    "3": "锁链犬单只但咬得重，盾牌不要省。",
+    "4": "血少于一半就回血，牌组薄就强化主力攻击牌。",
+    "5": "这里选第 5~8 节点的排列：类型与场数完全一样，只改顺序。",
+    "6": "B 组敌人随本局种子变化，进战前先看敌人意图。",
+    "7": "精英前的补给点，把血补到七成以上再走。",
+    "8": "精英伤害高，反伤牌与重伤牌在这一战最值。",
+    "9": "磷火三只，群体伤害牌比单点更划算。",
+    "10": "巡夜人血厚，集中火力别分摊，必要时用双刃翻倍。",
+    "11": "决战前最后一次补给，回满血或强化关键牌。",
+    "12": "深渊本体有固定循环，撑过一轮再反打。"
+  }
+}

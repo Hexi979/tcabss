@@ -1,0 +1,435 @@
+{
+  "version": 1,
+  "enemies": {
+    "rust_deserter": {
+      "id": "rust_deserter",
+      "name": "锈刀逃兵",
+      "maxHp": 30,
+      "armor": 0,
+      "intents": [
+        {
+          "kind": "attack",
+          "damage": 5,
+          "note": "攻击 5"
+        },
+        {
+          "kind": "attack",
+          "damage": 7,
+          "note": "攻击 7"
+        }
+      ]
+    },
+    "scavenger": {
+      "id": "scavenger",
+      "name": "拾荒者",
+      "maxHp": 18,
+      "armor": 0,
+      "intents": [
+        {
+          "kind": "attack",
+          "damage": 8,
+          "hits": 1,
+          "note": "攻击 8"
+        },
+        {
+          "kind": "defend",
+          "block": 5,
+          "note": "防御 5"
+        }
+      ]
+    },
+    "chain_hound": {
+      "id": "chain_hound",
+      "name": "锁链犬",
+      "maxHp": 34,
+      "armor": 0,
+      "intents": [
+        {
+          "kind": "attack",
+          "damage": 5,
+          "note": "攻击 5"
+        },
+        {
+          "kind": "attack",
+          "damage": 6,
+          "note": "攻击 6"
+        },
+        {
+          "kind": "wound",
+          "note": "重伤 1"
+        }
+      ]
+    },
+    "stone_dealer": {
+      "id": "stone_dealer",
+      "name": "石头贩子",
+      "maxHp": 16,
+      "armor": 0,
+      "intents": [
+        {
+          "kind": "attack",
+          "damage": 6,
+          "note": "攻击 6"
+        },
+        {
+          "kind": "attack",
+          "damage": 3,
+          "note": "攻击 3"
+        },
+        {
+          "kind": "attack",
+          "damage": 15,
+          "note": "攻击 15"
+        }
+      ]
+    },
+    "blacksmith": {
+      "id": "blacksmith",
+      "name": "打铁匠",
+      "maxHp": 45,
+      "armor": 5,
+      "intents": [
+        {
+          "kind": "combo",
+          "damage": 8,
+          "block": 5,
+          "note": "攻击 8 + 护甲 5"
+        }
+      ]
+    },
+    "bomber": {
+      "id": "bomber",
+      "name": "爆者",
+      "maxHp": 40,
+      "armor": 0,
+      "intents": [
+        {
+          "kind": "attack",
+          "damage": 12,
+          "note": "攻击 12"
+        },
+        {
+          "kind": "attack",
+          "damage": 2,
+          "note": "攻击 2"
+        },
+        {
+          "kind": "attack",
+          "damage": 24,
+          "note": "攻击 24"
+        }
+      ]
+    },
+    "warden": {
+      "id": "warden",
+      "name": "看守长",
+      "maxHp": 66,
+      "armor": 0,
+      "intents": [
+        {
+          "kind": "stun",
+          "note": "击晕"
+        },
+        {
+          "kind": "attack",
+          "damage": 12,
+          "note": "攻击 12"
+        },
+        {
+          "kind": "attack",
+          "damage": 24,
+          "note": "攻击 24"
+        }
+      ],
+      "traits": {
+        "strengthOnHit": 1,
+        "selfStunOnStun": 1
+      }
+    },
+    "boulder": {
+      "id": "boulder",
+      "name": "大石头",
+      "maxHp": 120,
+      "armor": 0,
+      "intents": [
+        {
+          "kind": "combo",
+          "damage": 3,
+          "hits": 4,
+          "note": "攻击 3×4"
+        },
+        {
+          "kind": "attack",
+          "damage": 3,
+          "note": "攻击 3"
+        }
+      ],
+      "traits": {
+        "enrageBelowHp": 20
+      }
+    },
+    "iron_face": {
+      "id": "iron_face",
+      "name": "铁面",
+      "maxHp": 36,
+      "armor": 12,
+      "intents": [
+        {
+          "kind": "combo",
+          "damage": 6,
+          "block": 6,
+          "note": "攻击 6 + 防御 6"
+        },
+        {
+          "kind": "attack",
+          "damage": 10,
+          "note": "攻击 10"
+        },
+        {
+          "kind": "combo",
+          "damage": 12,
+          "block": 12,
+          "extra": [
+            {
+              "kind": "attack",
+              "damage": 12
+            }
+          ],
+          "note": "攻击 12 + 防御 12 + 攻击 12"
+        }
+      ]
+    },
+    "wisp": {
+      "id": "wisp",
+      "name": "磷火",
+      "maxHp": 22,
+      "armor": 0,
+      "intents": [
+        {
+          "kind": "attack",
+          "damage": 6,
+          "note": "攻击 6"
+        },
+        {
+          "kind": "attack",
+          "damage": 3,
+          "hits": 3,
+          "note": "攻击 3×3"
+        }
+      ]
+    },
+    "night_watch": {
+      "id": "night_watch",
+      "name": "巡夜人",
+      "maxHp": 45,
+      "armor": 0,
+      "intents": [
+        {
+          "kind": "attack",
+          "damage": 9,
+          "note": "攻击 9"
+        },
+        {
+          "kind": "attack",
+          "damage": 9,
+          "note": "攻击 9"
+        },
+        {
+          "kind": "attack",
+          "damage": 9,
+          "note": "攻击 9"
+        },
+        {
+          "kind": "charge",
+          "note": "蓄力"
+        }
+      ]
+    },
+    "abyss_body": {
+      "id": "abyss_body",
+      "name": "深渊本体",
+      "maxHp": 100,
+      "armor": 0,
+      "intents": [
+        {
+          "kind": "attack",
+          "damage": 10,
+          "note": "攻击 10"
+        },
+        {
+          "kind": "attack",
+          "damage": 12,
+          "note": "攻击 12"
+        },
+        {
+          "kind": "attack",
+          "damage": 14,
+          "note": "攻击 14"
+        }
+      ],
+      "traits": {
+        "strengthPerCycle": 1,
+        "woundOnHitBelowHalf": 1
+      }
+    }
+  },
+  "nodeVariants": {
+    "node1": [
+      [
+        "rust_deserter"
+      ]
+    ],
+    "node2": [
+      [
+        "scavenger",
+        "scavenger"
+      ]
+    ],
+    "node3": [
+      [
+        "chain_hound"
+      ]
+    ],
+    "node6": [
+      [
+        "stone_dealer",
+        "stone_dealer",
+        "stone_dealer"
+      ],
+      [
+        "blacksmith"
+      ],
+      [
+        "bomber"
+      ]
+    ],
+    "node8": [
+      [
+        "warden"
+      ],
+      [
+        "boulder"
+      ],
+      [
+        "iron_face"
+      ]
+    ],
+    "node9": [
+      [
+        "wisp",
+        "wisp",
+        "wisp"
+      ]
+    ],
+    "node10": [
+      [
+        "night_watch"
+      ]
+    ],
+    "node12": [
+      [
+        "abyss_body"
+      ]
+    ]
+  },
+  "demoEnemies": [
+    {
+      "id": "scavenger-1",
+      "name": "拾荒者1",
+      "maxHp": 18,
+      "armor": 0,
+      "intents": [
+        {
+          "kind": "attack",
+          "damage": 8,
+          "hits": 1,
+          "note": "攻击 8"
+        },
+        {
+          "kind": "defend",
+          "block": 5,
+          "note": "防御 5"
+        }
+      ]
+    },
+    {
+      "id": "scavenger-2",
+      "name": "拾荒者2",
+      "maxHp": 18,
+      "armor": 0,
+      "intents": [
+        {
+          "kind": "attack",
+          "damage": 8,
+          "hits": 1,
+          "note": "攻击 8"
+        },
+        {
+          "kind": "defend",
+          "block": 5,
+          "note": "防御 5"
+        }
+      ]
+    },
+    {
+      "id": "scavenger-3",
+      "name": "拾荒者3",
+      "maxHp": 18,
+      "armor": 0,
+      "intents": [
+        {
+          "kind": "attack",
+          "damage": 8,
+          "hits": 1,
+          "note": "攻击 8"
+        },
+        {
+          "kind": "defend",
+          "block": 5,
+          "note": "防御 5"
+        }
+      ]
+    }
+  ],
+  "labEnemies": [
+    {
+      "id": "dummy-1",
+      "name": "木桩1",
+      "maxHp": 300,
+      "armor": 0,
+      "intents": [
+        {
+          "kind": "defend",
+          "block": 0,
+          "note": "不还手"
+        }
+      ]
+    },
+    {
+      "id": "dummy-2",
+      "name": "木桩2",
+      "maxHp": 300,
+      "armor": 0,
+      "intents": [
+        {
+          "kind": "defend",
+          "block": 0,
+          "note": "不还手"
+        }
+      ]
+    },
+    {
+      "id": "dummy-3",
+      "name": "木桩3",
+      "maxHp": 300,
+      "armor": 0,
+      "intents": [
+        {
+          "kind": "defend",
+          "block": 0,
+          "note": "不还手"
+        }
+      ]
+    }
+  ]
+}

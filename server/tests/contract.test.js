@@ -309,21 +309,21 @@ test('频控：第 11 次 save.get 返回 3001', async () => {
   assert.equal(eleventh.code, 3001);
 });
 
-test('admin.initSchema：首次建 6 个集合，重复执行归入 existing', async () => {
+test('admin.initSchema：首次建 7 个集合，重复执行归入 existing', async () => {
   const db = new FakeDb();
   const admin = makeCtx(db, { openid: 'admin_openid', isAdmin: true });
   const first = await call('admin', 'admin.initSchema', {}, admin);
   assert.equal(first.code, 0);
-  assert.equal(first.data.created.length, 6);
+  assert.equal(first.data.created.length, 7);
   assert.equal(first.data.existing.length, 0);
   assert.equal(first.data.failed.length, 0);
 
   const second = await call('admin', 'admin.initSchema', {}, admin);
   assert.equal(second.data.created.length, 0);
-  assert.equal(second.data.existing.length, 6);
+  assert.equal(second.data.existing.length, 7);
 
   const status = await call('admin', 'admin.schemaStatus', {}, admin);
-  assert.equal(Object.keys(status.data.status).length, 6);
+  assert.equal(Object.keys(status.data.status).length, 7);
 });
 
 test('boot.get：无配置时 config=null，发布后一次拿到赛季与整份配置', async () => {
@@ -423,4 +423,93 @@ test('只有通关时长榜：clear_time_d1，其它榜一律 3004', async () =>
   // 未通关不进时长榜
   const notClear = await call('rank', 'rank.submit', { boardId: 'clear_time_d1', runId: 'nc', difficulty: 1, node: 5, hp: 30, maxHp: 72, turns: 10, durationMs: 300000 }, me);
   assert.equal(notClear.code, 3002);
+});
+
+// ---------------- T15 埋点 ----------------
+
+function traceOf(ctx, extra = {}) {
+  return Object.assign({
+    runId: 'r_t15_link',
+    seq: 1,
+    ts: ctx.clock.t,
+    ver: '0.1.0',
+    props: { platform: 'wechat' },
+  }, extra);
+}
+
+test('log.push：一局四类事件按 runId + seq 落库，可串成一条链路', async () => {
+  const db = new FakeDb();
+  const ctx = makeCtx(db, { openid: 'u_log' });
+  const base = {
+    run_start: { difficulty: 1, deck: 10, seed: 4321, source: 'new', node: 0, hp: 80, maxHp: 80, platform: 'wechat' },
+    ad_result: { placement: 'start_refresh', result: 'filled', rewarded: true, durationMs: 1600, roundIndex: 1, platform: 'wechat' },
+    run_clear: { difficulty: 1, node: 12, turns: 34, durationMs: 620000, hp: 21, maxHp: 80, deck: 18, platform: 'wechat' },
+  };
+  const events = [
+    traceOf(ctx, { event: 'run_start', seq: 1, props: base.run_start }),
+    traceOf(ctx, { event: 'ad_result', seq: 2, props: base.ad_result }),
+    traceOf(ctx, { event: 'run_clear', seq: 3, props: base.run_clear }),
+  ];
+  const res = await call('log', 'log.push', { events }, ctx);
+  assert.equal(res.code, 0);
+  assert.equal(res.data.accepted, 3);
+  assert.equal(res.data.dropped.length, 0);
+
+  const rows = await db.collection('event_logs').where({ runId: 'r_t15_link' }).orderBy('seq', 'asc').get();
+  assert.equal(rows.data.length, 3);
+  assert.deepEqual(rows.data.map((r) => r.event), ['run_start', 'ad_result', 'run_clear']);
+  assert.deepEqual(rows.data.map((r) => r.seq), [1, 2, 3]);
+  assert.equal(rows.data[0].openid, 'u_log');
+  assert.equal(rows.data[0].platform, 'wechat');
+  assert.equal(rows.data[2].props.hp, 21);
+  for (const r of rows.data) assert.equal(r.env, 'dev');
+});
+
+test('log.push：非法事件名 / 非法 runId / 超长 props 进 dropped，其余照收', async () => {
+  const db = new FakeDb();
+  const ctx = makeCtx(db, { openid: 'u_log2' });
+  const events = [
+    traceOf(ctx, { event: 'run_start', seq: 1 }),
+    traceOf(ctx, { event: 'page_view', seq: 2 }),
+    traceOf(ctx, { event: 'run_fail', seq: 3, runId: '' }),
+    traceOf(ctx, { event: 'ad_result', seq: 4, props: { note: 'x'.repeat(2000), platform: 'wechat' } }),
+  ];
+  const res = await call('log', 'log.push', { events }, ctx);
+  assert.equal(res.code, 0);
+  assert.equal(res.data.accepted, 1);
+  assert.deepEqual(res.data.dropped.map((d) => d.reason), ['event_not_allowed', 'run_id_invalid', 'props_too_large']);
+  const rows = await db.collection('event_logs').where({ openid: 'u_log2' }).get();
+  assert.equal(rows.data.length, 1);
+  assert.equal(rows.data[0].event, 'run_start');
+});
+
+test('log.push：时间戳偏离 7 天以上判为过期，空批次与超 50 条直接拒', async () => {
+  const db = new FakeDb();
+  const ctx = makeCtx(db, { openid: 'u_log3' });
+  const stale = await call('log', 'log.push', {
+    events: [traceOf(ctx, { event: 'run_start', ts: ctx.clock.t - 8 * 24 * 3600e3 })],
+  }, ctx);
+  assert.equal(stale.data.accepted, 0);
+  assert.equal(stale.data.dropped[0].reason, 'ts_invalid');
+
+  const empty = await call('log', 'log.push', { events: [] }, ctx);
+  assert.equal(empty.code, 1001);
+
+  const tooMany = await call('log', 'log.push', {
+    events: Array.from({ length: 51 }, (_, i) => traceOf(ctx, { event: 'run_start', seq: i + 1 })),
+  }, ctx);
+  assert.equal(tooMany.code, 1001);
+});
+
+test('log.push：动作隔离（rank 函数不接日志）与频控 20 次/分钟', async () => {
+  const db = new FakeDb();
+  const ctx = makeCtx(db, { openid: 'u_log4' });
+  const wrongFn = await call('rank', 'log.push', { events: [traceOf(ctx, { event: 'run_start' })] }, ctx);
+  assert.equal(wrongFn.code, 1001);
+
+  let last;
+  for (let i = 1; i <= 21; i += 1) {
+    last = await call('log', 'log.push', { events: [traceOf(ctx, { event: 'run_start', seq: i })] }, ctx);
+  }
+  assert.equal(last.code, 3001);
 });

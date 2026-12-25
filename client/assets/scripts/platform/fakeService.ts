@@ -58,6 +58,8 @@ export class FakeService {
   private config: { version: string; payload: string; hash: string; publishedAt: number; rolloutPercent: number } | null;
   readonly openid: string;
   readonly seasonId: string;
+  /** T15：假通道收到的埋点事件，测试里可直接断言链路 */
+  readonly events: Array<Record<string, unknown>> = [];
 
   constructor(opts: FakeServiceOptions = {}) {
     this.openid = opts.openid ?? 'fake-openid';
@@ -128,6 +130,8 @@ export class FakeService {
         this.saves.delete(this.openid);
         return ok({ deleted: { entries, save: true, player: true, rateLimits: 0 } });
       }
+      case 'log.log.push':
+        return this.pushEvents(data);
       default:
         return fail(1001, `unknown action ${key}`);
     }
@@ -261,5 +265,23 @@ export class FakeService {
       total: all.length,
       entry: { rank: idx + 1, code: '旅人 0001', metric: all[idx].metric, difficulty: all[idx].difficulty, node: all[idx].node },
     });
+  }
+
+  /** T15 假上报：白名单 + 基本字段校验，通过的事件进内存数组，供测试串链路 */
+  private pushEvents(data: Record<string, unknown>) {
+    const list = Array.isArray(data.events) ? (data.events as Array<Record<string, unknown>>) : [];
+    const dropped: Array<{ index: number; reason: string }> = [];
+    const names = ['run_start', 'run_clear', 'run_fail', 'ad_result'];
+    list.slice(0, 50).forEach((ev, index) => {
+      if (!ev || names.indexOf(String(ev.event)) === -1) dropped.push({ index, reason: 'event_not_allowed' });
+      else if (!ev.runId || String(ev.runId).length > 64) dropped.push({ index, reason: 'run_id_invalid' });
+      else if (!Number.isFinite(Number(ev.seq)) || Number(ev.seq) <= 0) dropped.push({ index, reason: 'seq_invalid' });
+      else if (!Number.isFinite(Number(ev.ts))) dropped.push({ index, reason: 'ts_invalid' });
+      else this.events.push(Object.assign({ openid: this.openid, receivedAt: this.now }, ev));
+    });
+    if (list.length > 50) {
+      for (let i = 50; i < list.length; i += 1) dropped.push({ index: i, reason: 'batch_too_large' });
+    }
+    return ok({ accepted: list.slice(0, 50).length - dropped.filter((d) => d.index < 50).length, dropped, serverTime: this.now });
   }
 }
