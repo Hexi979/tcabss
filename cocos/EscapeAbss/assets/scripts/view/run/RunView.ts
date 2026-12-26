@@ -18,6 +18,7 @@ import {
   type CardUnlockProgress,
 } from '../../domain/run/unlock';
 import type { CardDef } from '../../domain/battle/types';
+import { effectTags } from '../../domain/battle/effects';
 import { buildRoute, BRANCH_LABEL, RouteBranch, RouteNode, routeStats } from '../../domain/run/route';
 import type { NodeKind } from '../../domain/run/route';
 import { AdPolicy, type AdPlacement } from '../../domain/run/adPolicy';
@@ -56,6 +57,9 @@ import { AudioService } from '../audio/AudioService';
 import { TutorialOverlay } from './TutorialOverlay';
 import { renderStartChoice } from './StartChoicePanel';
 import { renderCampChoice } from './CampChoicePanel';
+import { renderResumePrompt } from './ResumePromptPanel';
+import { renderShopPanel, ShopPanelOffer, ShopSlotState } from './ShopPanel';
+import { renderRewardPanel, RewardChoiceCard } from './RewardPanel';
 import { renderUpgradePicker, type UpgradePickerItem } from './UpgradePickerPanel';
 import { openLegal } from '../legal/LegalViewer';
 import { openRank, type RankPortLike } from '../rank/RankView';
@@ -422,6 +426,21 @@ export class RunView {
   private campOpen = false;
   /** 强化选牌全屏面板是否打开（独立于通用 overlay） */
   private upgradeOpen = false;
+  /** 断点续玩提示全屏面板是否打开（独立于通用 overlay） */
+  private resumeOpen = false;
+  /** 待确认的断点快照（resumeOpen 时用于重绘面板） */
+  private resumeSaved: RunSnapshot | null = null;
+  /** 战斗结算奖励二选一全屏面板是否打开（独立于通用 overlay） */
+  private rewardOpen = false;
+  /** 待选的结算奖励（rewardOpen 时用于重绘：常规「新增」与广告后「强化」两态） */
+  private rewardInfo: {
+    n: RouteNode;
+    reward: number;
+    specs: CardSpec[];
+    cards: CardDef[];
+    upgraded: boolean;
+    notice: string;
+  } | null = null;
   private upgradeSource: 'camp' | 'settle' = 'camp';
   private shopDeletePage = 0;
   private shopNotice = '';
@@ -531,25 +550,53 @@ export class RunView {
   }
 
   private showResumePrompt(saved: RunSnapshot): void {
-    this.overlay = {
-      title: '发现未完成断点',
-      body: `D${saved.difficulty} · 节点 ${saved.node}/12 · 血量 ${saved.hp}/${saved.maxHp} · 金币 ${saved.coin ?? 0} · 牌组 ${saved.deck?.length ?? 0} 张\n选择继续会从该节点接着打；开新局会清掉本地与云端断点。`,
-      options: [
-        { label: '继续本局', action: () => this.applySnapshot(saved) },
-        {
-          label: '开新局（覆盖断点）',
-          action: () => {
-            this.openingNewRun = true;
-            this.overlay = null;
-            void this.session?.clear();
-            this.renderDifficultyChoice();
-          },
+    // 断点续玩改用全屏定制面板（不再走通用 overlay）
+    this.resumeSaved = saved;
+    this.overlay = null;
+    this.resumeOpen = true;
+    this.render();
+  }
+
+  /** 断点续玩提示：面板数据取自快照；继续/开新局沿用既有业务路径。 */
+  private renderResume(): void {
+    const saved = this.resumeSaved;
+    if (!saved) {
+      this.resumeOpen = false;
+      this.renderDifficultyChoice();
+      return;
+    }
+    const bgH = Math.max(1599, view.getVisibleSize().height);
+    this.root.destroyAllChildren();
+    renderResumePrompt(
+      this.root,
+      bgH,
+      {
+        difficulty: saved.difficulty,
+        node: saved.node,
+        totalNodes: 12,
+        hp: saved.hp,
+        maxHp: saved.maxHp,
+        coin: saved.coin ?? 0,
+        deckCount: saved.deck?.length ?? 0,
+      },
+      {
+        onContinue: () => {
+          // 先退面板再恢复：applySnapshot 内部会立即 this.render()
+          this.resumeOpen = false;
+          this.resumeSaved = null;
+          this.overlay = null;
+          this.applySnapshot(saved);
         },
-      ],
-    };
-    // 此时 root 还是难度页，直接重绘难度页再把断点提示盖上去
-    this.renderDifficultyChoice();
-    this.renderOverlay(Math.max(1599, view.getVisibleSize().height));
+        onNewRun: () => {
+          this.resumeOpen = false;
+          this.resumeSaved = null;
+          this.overlay = null;
+          this.openingNewRun = true;
+          void this.session?.clear();
+          this.renderDifficultyChoice();
+        },
+      },
+    );
   }
 
   private applySnapshot(saved: RunSnapshot): void {
@@ -1110,6 +1157,10 @@ export class RunView {
     this.campOpen = false;
     this.upgradeOpen = false;
     this.upgradeSource = 'camp';
+    this.resumeOpen = false;
+    this.resumeSaved = null;
+    this.rewardOpen = false;
+    this.rewardInfo = null;
     this.shopDeletePage = 0;
     this.shopNotice = '';
     this.upgradePage = 0;
@@ -1154,6 +1205,10 @@ export class RunView {
   }
 
   private render(): void {
+    if (this.resumeOpen) {
+      this.renderResume();
+      return;
+    }
     if (this.startOpen) {
       this.renderStart();
       return;
@@ -1164,6 +1219,10 @@ export class RunView {
     }
     if (this.upgradeOpen) {
       this.renderUpgrade();
+      return;
+    }
+    if (this.rewardOpen) {
+      this.renderReward();
       return;
     }
     if (this.shopOpen) {
@@ -1665,75 +1724,52 @@ export class RunView {
     if (this.adShowing) this.renderAdCover(bgH);
   }
 
-  /** T25 商店：6 个货位（5 卡 + 1 删卡）+ 金币余额，售出状态在本局内保留 */
+  /** T25 商店：6 个货位（5 卡 + 1 删卡）+ 金币余额，售出状态在本局内保留；界面由 ShopPanel 纯代码绘制 */
   private renderShop(): void {
     this.root.destroyAllChildren();
     void AudioService.playBgm('bgm_map');
     const bgH = layoutHeight();
-    const safe = getSafeInsets();
-    const safeTop = bgH / 2 - safe.top;
-    const safeBottom = -bgH / 2 + safe.bottom;
     const shop = this.shop!;
-
-    const title = makeLabel(this.root, 'ShopTitle', 0, safeTop - 27, 660, 54, 32);
-    title.horizontalAlign = Label.HorizontalAlign.CENTER;
-    title.string = '商店 · 6 货位';
-
-    const status = makeLabel(this.root, 'ShopStatus', 0, safeTop - 80, 680, 40, 22, new Color(140, 220, 180, 255));
-    status.horizontalAlign = Label.HorizontalAlign.CENTER;
-    status.string = `金币 ${this.coin} · 牌组 ${this.deck.length}/${MAX_DECK_SIZE} 张 · 删卡 ${shop.deleteCount}/${MAX_DELETES} 次 · 广告 ${this.adPolicy.totalUsed}/32`;
-
-    const notice = makeLabel(this.root, 'ShopNotice', 0, safeTop - 120, 680, 32, 20, new Color(245, 205, 120, 255));
-    notice.horizontalAlign = Label.HorizontalAlign.CENTER;
-    notice.string = this.shopNotice || `5 张卡 + 1 个删卡位；可看广告刷新货位 ${this.adPolicy.remaining('shop_refresh')}/3 次。`;
-
-    const rowH = 124;
-    const step = 134;
-    const startY = safeTop - 148 - rowH / 2;
-
-    shop.offers.forEach((offer, i) => {
-      const y = startY - i * step;
-      const sold = offer.sold;
-      const affordable = this.coin >= offer.price && this.deck.length < MAX_DECK_SIZE;
-      const fill = sold
-        ? new Color(30, 34, 42, 255)
-        : affordable
-          ? new Color(54, 82, 126, 255)
-          : new Color(44, 48, 58, 255);
-      const row = makePanel(this.root, `ShopSlot${i}`, 0, y, 650, rowH, fill);
-      const l = makeLabel(row, 'Text', 0, 0, 630, rowH - 8, 21, sold ? new Color(120, 128, 140, 255) : new Color(232, 238, 248, 255));
-      const type = offer.spec.type === 'attack' ? '攻击' : '技能';
-      const tail = sold ? ' · 已售出' : !affordable ? (this.deck.length >= MAX_DECK_SIZE ? ' · 牌组已满' : ' · 金币不足') : '';
-      l.string = `${i + 1}. ${offer.spec.name} · ${offer.price} 枚 · ${type} ${offer.spec.cost} 费${tail}\n${offer.spec.text}`;
-      if (!sold) row.on(Node.EventType.TOUCH_END, () => this.buyOffer(i), this);
+    const remaining = this.adPolicy.remaining('shop_refresh');
+    const offers: ShopPanelOffer[] = shop.offers.map((offer) => {
+      const state: ShopSlotState = offer.sold
+        ? 'sold'
+        : this.deck.length >= MAX_DECK_SIZE
+          ? 'full'
+          : this.coin < offer.price
+            ? 'poor'
+            : 'ok';
+      return {
+        id: offer.spec.id,
+        name: offer.spec.name,
+        type: offer.spec.type,
+        cost: offer.spec.cost,
+        text: offer.spec.text,
+        price: offer.price,
+        state,
+      };
     });
-
-    const delY = startY - 5 * step;
-    const price = shop.deleteCount >= MAX_DELETES
+    const delPrice = shop.deleteCount >= MAX_DELETES
       ? deletePrice(MAX_DELETES - 1, this.difficulty)
       : shop.nextDeletePrice();
-    const canDelete = shop.canDelete(this.coin, this.deck.length);
-    const delFill = canDelete ? new Color(120, 78, 58, 255) : new Color(44, 48, 58, 255);
-    const del = makePanel(this.root, 'ShopSlotDelete', 0, delY, 650, rowH, delFill);
-    const dl = makeLabel(del, 'Text', 0, 0, 630, rowH - 8, 21, canDelete ? new Color(255, 238, 220, 255) : new Color(150, 145, 140, 255));
-    const delTail = shop.deleteCount >= MAX_DELETES ? ' · 已删满 3 次' : this.coin < price ? ' · 金币不足' : '';
-    dl.string = `6. 删卡位 · ${price} 枚 · 第 ${shop.deleteCount + 1} 次${delTail}\n从牌组永久删 1 张，价格每次 +50，最多 3 次`;
-    if (canDelete) del.on(Node.EventType.TOUCH_END, () => this.showDeletePicker(0), this);
-
-    const canRefresh = this.adPolicy.canShow('shop_refresh').ok && shop.unsoldCount() > 0;
-    const btnY = safeBottom + 10 + 34;
-    const refresh = makePanel(this.root, 'RefreshShop', -170, btnY, 330, 68,
-      canRefresh ? new Color(62, 92, 140, 255) : new Color(44, 48, 58, 255));
-    const rl = makeLabel(refresh, 'Text', 0, 0, 320, 58, 21, canRefresh ? new Color(232, 242, 255, 255) : new Color(140, 146, 156, 255));
-    rl.horizontalAlign = Label.HorizontalAlign.CENTER;
-    rl.string = `看广告刷新货位（${this.adPolicy.remaining('shop_refresh')}/3）`;
-    if (canRefresh) refresh.on(Node.EventType.TOUCH_END, () => this.refreshShopOffers(), this);
-
-    const leave = makePanel(this.root, 'LeaveShop', 165, btnY, 280, 68, new Color(66, 72, 86, 255));
-    const ll = makeLabel(leave, 'Text', 0, 0, 270, 58, 23);
-    ll.horizontalAlign = Label.HorizontalAlign.CENTER;
-    ll.string = '离开商店';
-    leave.on(Node.EventType.TOUCH_END, () => this.leaveShop(), this);
+    renderShopPanel(this.root, bgH, {
+      coin: this.coin,
+      deckCount: this.deck.length,
+      maxDeck: MAX_DECK_SIZE,
+      deleteCount: shop.deleteCount,
+      maxDeletes: MAX_DELETES,
+      deletePrice: delPrice,
+      deleteEnabled: shop.canDelete(this.coin, this.deck.length),
+      notice: this.shopNotice || `5 张卡 + 1 个删卡位；可看广告刷新货位 ${remaining}/3 次。`,
+      offers,
+      refreshRemaining: remaining,
+      refreshEnabled: this.adPolicy.canShow('shop_refresh').ok && shop.unsoldCount() > 0,
+    }, {
+      onBuy: (index: number) => this.buyOffer(index),
+      onDelete: () => this.showDeletePicker(0),
+      onRefresh: () => this.refreshShopOffers(),
+      onLeave: () => this.leaveShop(),
+    });
 
     if (this.overlay) this.renderOverlay(bgH);
     if (this.adShowing) this.renderAdCover(bgH);
@@ -2206,7 +2242,7 @@ export class RunView {
     });
   }
 
-  /** 战斗结算：单屏呈现常规卡二选一、广告强化卡牌、继续前进 */
+  /** 战斗结算：单屏呈现常规卡二选一、广告强化卡牌、继续前进（界面由 RewardPanel 纯代码绘制） */
   private showBattleSettlement(n: RouteNode, reward: number): void {
     if (this.deck.length >= MAX_DECK_SIZE) {
       this.trace(`节点 ${n.index} 结算：牌组已满 ${MAX_DECK_SIZE} 张，跳过新增卡牌`);
@@ -2220,33 +2256,66 @@ export class RunView {
       return;
     }
     const specs = choices.map((c) => c.spec);
-    const options: OverlayOption[] = choices.map((choice) => {
-      const type = choice.spec.type === 'attack' ? '攻击' : '技能';
-      return {
-        label: `【新增】${choice.spec.name}（${type} ${choice.spec.cost} 费）${choice.spec.text}`,
-        action: () => this.addSettlementCard(n, makeCard(choice.spec), false),
-      };
-    });
-    if (this.adPolicy.canShow('battle_settle', n.index).ok) {
-      options.push({
-        label: `看广告强化卡牌（总 ${this.adPolicy.totalUsed}/32）`,
-        action: () => this.watchSettlementAd(n, specs),
-      });
-    }
-    options.push({ label: '继续前进', action: () => this.finishSettlement() });
+    const cards = choices.map((c) => makeCard(c.spec));
+    this.overlay = null;
+    this.rewardOpen = true;
+    this.rewardInfo = { n, reward, specs, cards, upgraded: false, notice: '' };
     this.trace(`战斗结算界面：${specs.map((s) => s.name).join('/')} + 广告强化 + 继续`);
     void AudioService.sfx('sfx_reward');
-    this.overlay = {
-      title: '战斗胜利 · 新增卡牌二选一',
-      body: `节点 ${n.index} 胜利，金币 +${reward}。从两张牌中选 1 张加入本局牌组，当前 ${this.deck.length}/${MAX_DECK_SIZE} 张；看广告可先把这两张强化，再选强化版。`,
-      options,
-    };
     this.render();
+  }
+
+  /** 结算奖励全屏面板：常规「新增」二选一 / 广告后「强化」二选一（卡框/卡面/宝石/类型图标复用现有美术） */
+  private renderReward(): void {
+    const info = this.rewardInfo;
+    if (!info) {
+      this.rewardOpen = false;
+      this.render();
+      return;
+    }
+    this.root.destroyAllChildren();
+    void AudioService.playBgm('bgm_map');
+    const bgH = layoutHeight();
+    const adCheck = this.adPolicy.canShow('battle_settle', info.n.index);
+    const choices: RewardChoiceCard[] = info.cards.slice(0, 2).map((card) => ({
+      id: card.id,
+      name: card.name,
+      type: card.type,
+      cost: card.cost,
+      text: card.text ?? '',
+      tag: effectTags(card).slice(0, 2).join(' '),
+      upgraded: !!card.upgraded,
+    }));
+    renderRewardPanel(this.root, bgH, {
+      nodeIndex: info.n.index,
+      reward: info.reward,
+      deckCount: this.deck.length,
+      maxDeck: MAX_DECK_SIZE,
+      upgraded: info.upgraded,
+      notice: info.notice,
+      choices,
+      adUsed: this.adPolicy.totalUsed,
+      adAvailable: !info.upgraded && adCheck.ok,
+      adReason: adCheck.ok ? '' : (adCheck.reason ?? ''),
+    }, {
+      onPick: (index: number) => {
+        const card = info.cards[index];
+        if (card) this.addSettlementCard(info.n, card, info.upgraded);
+      },
+      onAd: () => {
+        info.notice = '';
+        this.watchSettlementAd(info.n, info.specs);
+      },
+      onContinue: () => this.finishSettlement(),
+    });
+    if (this.adShowing) this.renderAdCover(bgH);
   }
 
   /** 结束结算并推进：先清掉结算层，避免旧按钮跟随到下一节点 */
   private finishSettlement(): void {
     this.overlay = null;
+    this.rewardOpen = false;
+    this.rewardInfo = null;
     this.advance();
   }
 
@@ -2265,20 +2334,27 @@ export class RunView {
     this.requestAd('battle_settle', n.index, () => {
       this.trace(`战斗结算广告完成 节点 ${n.index}，强化奖励卡 ${specs.map((s) => s.name).join('/')}，计数 ${this.adPolicy.totalUsed}/32`);
       this.showUpgradedSettlementCards(n, specs);
+    }, (msg) => {
+      // 广告未完成：留在原面板并给出原因，待选卡与常规选项不变
+      if (this.rewardInfo && !this.rewardInfo.upgraded) {
+        this.rewardInfo.notice = msg;
+        this.render();
+      }
     });
   }
 
   private showUpgradedSettlementCards(n: RouteNode, specs: CardSpec[]): void {
-    const upgraded = specs.map((spec) => upgradeCard(makeCard(spec)));
-    const options: OverlayOption[] = upgraded.map((card) => ({
-      label: `【强化】${card.name}（${card.cost} 费）${card.text}`,
-      action: () => this.addSettlementCard(n, card, true),
-    }));
-    this.trace(`强化卡牌界面：${upgraded.map((c) => c.name).join('/')}`);
-    this.overlay = {
-      title: '战斗胜利 · 强化卡牌二选一',
-      body: `广告完成，结算的两张常规卡已强化。选 1 张强化版加入本局牌组，当前 ${this.deck.length}/${MAX_DECK_SIZE} 张。`,
-      options,
+    const cards = specs.map((spec) => upgradeCard(makeCard(spec)));
+    this.trace(`强化卡牌界面：${cards.map((c) => c.name).join('/')}`);
+    this.overlay = null;
+    this.rewardOpen = true;
+    this.rewardInfo = {
+      n,
+      reward: this.rewardInfo?.reward ?? 0,
+      specs,
+      cards,
+      upgraded: true,
+      notice: '',
     };
     this.render();
   }

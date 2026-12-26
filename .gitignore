@@ -38,6 +38,7 @@ camp-preview-*.json
 startui-preview-*.png
 startui-preview-*.json
 *-preview*.png
+*-preview*-info.json
 *-redesign*.png
 预览-*.png
 route-page-live.png

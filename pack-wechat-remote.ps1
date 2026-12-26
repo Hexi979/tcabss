@@ -1,7 +1,10 @@
 # 远程包打包脚本（复刻 2026-11-29 upload-t45 口径）
-# art-main / art-p1 / art-p2 -> 微信本地分包 subpackages/<b>
-# art-remote                -> CDN 远程资源 remote/art-remote（不进微信包），
-#                               脚本壳放包内 src/bundle-scripts/art-remote/index[.<ver>].js
+# 默认口径（2026-12-26 起）：art-main / art-p1 / art-p2 / art-remote 全部为微信本地分包
+#   subpackages/<b>；不再依赖 CDN（此前 art-remote 放 CDN 但云端从未上传新版，
+#   config.<ver>.json 404，真机精英立绘与地图/篝火背景全部丢失）。
+# 仍保留远程包分支：传 -RemoteBundle art-remote 时，
+#   art-remote -> CDN 远程资源 remote/art-remote（不进微信包），
+#   脚本壳放包内 src/bundle-scripts/art-remote/index[.<ver>].js
 #
 # 兼容两种 Cocos 构建：
 #   * md5Cache=false：config.json / index.js，bundleVers 为空（运行时 version 为空）
@@ -12,8 +15,8 @@
 #   pwsh -File pack-wechat-remote.ps1 -WechatDir <path> -CdnBase <url>/
 param(
   [string]$WechatDir   = "G:\Xcx\cocos\EscapeAbss\build\wechatgame",
-  [string[]]$LocalBundles = @("art-main", "art-p1", "art-p2"),
-  [string]$RemoteBundle  = "art-remote",
+  [string[]]$LocalBundles = @("art-main", "art-p1", "art-p2", "art-remote"),
+  [string]$RemoteBundle  = "",
   [string]$CdnBase       = "https://cloud1-d8g73vasv3c6b1572-1538139679.tcloudbaseapp.com/escape-abss/",
   [string]$StagingRoot   = "G:\Xcx\cocos\EscapeAbss\build\_excluded_remote"
 )
@@ -103,13 +106,14 @@ foreach ($b in $LocalBundles) {
 }
 
 # ---------- 2) 远程包：资源 -> remote/<b>，脚本壳 -> src/bundle-scripts/<b>，源移出微信工程 ----------
+$remoteRoot = Join-Path $WechatDir "remote"
+if ($RemoteBundle) {
 $rDir = Get-BundleDir $RemoteBundle
 if (-not $rDir) { throw "找不到远程 bundle 源: $RemoteBundle" }
 $rVer = Get-BundleVersion $rDir $settings.assets.bundleVers.$RemoteBundle
 Step "远程包 $RemoteBundle 版本: '$rVer'（空=无 hash）"
 
 # 2a) CDN 资源目录（只放 config + import + native，不放 JS/game.js）
-$remoteRoot = Join-Path $WechatDir "remote"
 $rRemote = Join-Path $remoteRoot $RemoteBundle
 if (Test-Path $rRemote) { Remove-Item -LiteralPath $rRemote -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $rRemote | Out-Null
@@ -166,8 +170,11 @@ $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $stash = Join-Path $StagingRoot ("$RemoteBundle`_$stamp")
 Move-Item -LiteralPath $rDir -Destination $stash -Force
 Step "远程源目录已移出微信工程 -> $stash"
+} else {
+  Step "未配置远程包（-RemoteBundle 为空）：全部美术走本地分包，跳过 remote 拆分"
+}
 
-# ---------- 3) game.json：仅 3 个本地分包 ----------
+# ---------- 3) game.json：本地分包 ----------
 $gameJsonPath = Join-Path $WechatDir "game.json"
 $game = Get-Content $gameJsonPath -Raw | ConvertFrom-Json
 $subs = $LocalBundles | ForEach-Object { [pscustomobject]@{ name = $_; root = "subpackages/$_" } }
@@ -213,9 +220,15 @@ if (Test-Path $pcPath) {
 }
 
 # ---------- 5) settings：server / remoteBundles / subpackages，固化启动场景 ----------
-$settings.assets.server = $CdnBase
-$settings.assets.remoteBundles = @($RemoteBundle)
 $settings.assets.subpackages = @($LocalBundles)
+if ($RemoteBundle) {
+  $settings.assets.server = $CdnBase
+  $settings.assets.remoteBundles = @($RemoteBundle)
+} else {
+  $settings.assets.server = ""
+  $settings.assets.remoteBundles = @()
+  Step "settings.assets.server 置空、remoteBundles=[]（无远程包）"
+}
 
 $launchSceneValue = "db://assets/scene.scene"
 if ($settings.launch -and ($settings.launch.PSObject.Properties.Name -contains "launchScene")) {
@@ -226,7 +239,7 @@ if ($settings.launch -and ($settings.launch.PSObject.Properties.Name -contains "
   Step "警告: 未找到 launch.launchScene 字段，跳过启动场景固化（请确认已是 scene.scene）"
 }
 Write-JsonNoBom $settingsPath $settings 30
-Step "settings.assets.server=$CdnBase"
+if ($RemoteBundle) { Step "settings.assets.server=$CdnBase" } else { Step "settings.assets.server=''（本地分包口径）" }
 Step "settings.assets.remoteBundles=[$RemoteBundle] subpackages=[$($LocalBundles -join ',')]"
 
 # ---------- 6) 体积统计 ----------

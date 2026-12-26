@@ -9,7 +9,7 @@
     "isBundle": true,
     "bundleName": "art-remote",
     "priority": 4,
-    "compressionType": "merge_dep",
-    "isRemote": true
+    "compressionType": "subpackage",
+    "isRemote": false
   }
 }
