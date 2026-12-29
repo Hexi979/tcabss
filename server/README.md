@@ -23,6 +23,7 @@ server/
 │   ├── rank/    rank.submit · rank.submitMany · rank.list · rank.self
 │   └── admin/   admin.configPublish · admin.configRollback · admin.seasonReset · admin.banPlayer
 │                admin.initSchema（一次建齐 6 个集合）· admin.schemaStatus（自检）
+│                admin.whoami（身份自检，任何登录用户可调）· admin.configList（版本列表含 payload，仅管理员）
 ├── scripts/build-functions.js       把 core.js 分发进每个函数的 lib/
 ├── scripts/acceptance.py            云端 10 步验收脚本（走 tcb CLI）
 └── tests/                           假数据库与 21 条契约用例
@@ -72,7 +73,7 @@ node scripts/build-functions.js
 | rank.list | 游标即偏移量，limit 默认 20 上限 50；非法游标 3005 |
 | rank.self | 有名次返回 rank/total/entry，无记录返回 null |
 | ping | 返回服务器时间、环境名、配置版本与当前 seasonId |
-| admin.* | 需 ADMIN_OPENIDS 命中；发布带 expectedVersion 防覆盖；回滚不存在版本 2003；重置赛季只切 seasonId，不物理归档；`admin.initSchema` 例外，允许首次拉起时无管理员身份执行 |
+| admin.* | 需 ADMIN_OPENIDS 命中；发布带 expectedVersion 防覆盖；回滚不存在版本 2003；重置赛季只切 seasonId，不物理归档；`admin.whoami` 例外（任何登录用户可调，只回 `{isAdmin, openid}`，供客户端决定是否展示隐藏管理入口）；`admin.initSchema` 例外，允许首次拉起时无管理员身份执行；`admin.configList` 返回全部配置版本（过滤 configs 里的 season 文档，按版本号倒序，含 payload/hash/status） |
 
 全游戏仅一个榜：`clear_time` 通关时长榜（越短越好，只收通关记录）。记录字段中仍由服务端复算积分 `P = 100 × W × (0.65 × 进度 + 0.35 × 血量比) + 10 × 通关`，单难度下权重 W 恒为 1.00，但积分不单独入榜。
 
@@ -105,7 +106,7 @@ CONFIG_SALT=<随机串>                 # admin、save 两个函数；预留，�
 - 依赖统一为 `wx-server-sdk` `4.0.3`（`~2.6.3` 在 Node.js 16 运行时重装依赖会拉到 `sax@2.0.0` 导致冷启动失败，见 CloudBase 公告 #1989）；当前运行时：log 为 Node.js 20.19，其余 5 个为 Node.js 16.13。
 - `event_logs` 已建索引：`idx_run_seq`（runId+seq）、`idx_openid_ts`（openid+ts）、`idx_event_ts`（event+ts）。
 - 云端数据：`saves / leaderboard_entries / event_logs / players / rate_limits` 已清空；`configs` 保留 v1(archived)、v2(published)，当前已发布 v2 payload 为 `{"season":"20261202","tiers":1}`。
-- **注意**：prod 下 `tcb fn invoke admin` 与控制台测试没有用户 OPENID，一律 `1002`；运营 SOP 里的热更/回滚/封禁/赛季命令在 prod 不可用，需改用带用户身份的调用路径（如小游戏内管理员入口）。`scripts/acceptance.py`（依赖 tcb CLI + dev 测试身份）在 prod 下同样不再可用，只适用于 dev。
+- **注意**：prod 下 `tcb fn invoke admin` 与控制台测试没有用户 OPENID，一律 `1002`；运营 SOP 里的热更/回滚/封禁/赛季命令在 prod 不可用，需改用带用户身份的调用路径——**客户端隐藏管理入口**（2026-12-29 新增）：小游戏启动后调 `admin.whoami`，仅 `ADMIN_OPENIDS` 命中者在标题页左下角看到「管理」按钮，面板内可刷新状态 / 发布配置 / 回滚版本 / 赛季重置 / 封禁玩家。`scripts/acceptance.py`（依赖 tcb CLI + dev 测试身份）在 prod 下同样不再可用，只适用于 dev。
 
 ## 已完成的验收（云端实测）
 

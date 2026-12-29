@@ -11,9 +11,11 @@ import { BundleLoader, defaultBundleSpecs } from '../app/bundleLoader';
 import { RunSession } from '../app/runSession';
 import { RunSaveStore } from '../app/runSaveStore';
 import { SaveQueue } from '../app/saveQueue';
-import { createPlatform, PlatformPorts } from '../platform';
+import { createDialogPort, createPlatform, PlatformPorts, type IAdminPort } from '../platform';
 import { openBattle, openCardLab, openEnemyLab } from '../view/battle/BattleView';
 import { openRun, type RunHandle } from '../view/run/RunView';
+import { openAdmin, type AdminHandle } from '../view/admin/AdminView';
+import { getSafeInsets } from '../view/uiSafeArea';
 import { AudioService } from '../view/audio/AudioService';
 import { createCocosCache } from './ConfigCacheStore';
 import { CocosBundleHost, LocalVersionStore } from './CocosBundleHost';
@@ -52,6 +54,10 @@ export class GameEntry extends Component {
     private startBtnArt: Node | null = null;
     private startBtnSprite: Sprite | null = null;
     private startBtnBg: Graphics | null = null;
+    /** 隐藏管理入口：host 引用、已挂出的角落小按钮与当前打开的管理面板 */
+    private host: Node | null = null;
+    private adminEntry: Node | null = null;
+    private adminHandle: AdminHandle | null = null;
 
     onLoad(): void {
         // 主动接住微信内存告警，闪退前至少能在 vConsole 留下最后一级内存状态
@@ -66,6 +72,7 @@ export class GameEntry extends Component {
         // 运行时强制竖版设计分辨率：固定宽度 720，高度按机型延伸
         view.setDesignResolutionSize(DESIGN_W, DESIGN_H, ResolutionPolicy.FIXED_WIDTH);
         const host = this.buildHud();
+        this.host = host;
         this.log(`分辨率 ${DESIGN_W}x${DESIGN_H} · 可视区 ${Math.round(view.getVisibleSize().width)}x${Math.round(view.getVisibleSize().height)}`);
         this.log(`环境 ${ENV_ID}`);
 
@@ -119,6 +126,8 @@ export class GameEntry extends Component {
                 log: (t: string) => this.log(t),
             });
             this.log(`平台模式 ${this.platform.mode}${localOnly ? '（本地模式：云存档/榜单/远程配置/上报不可用）' : ''}`);
+            // 仅管理员可见的隐藏运营入口：向服务端 admin.whoami 自检身份后再决定是否挂出
+            void this.setupAdminEntry();
 
             // T28：会话与本地断点先建好，爬塔按钮随时打开都能读写同一个 session
             const queue = new SaveQueue({ cloud: this.platform.cloud, log: (t: string) => this.log(t) });
@@ -170,6 +179,89 @@ export class GameEntry extends Component {
                 .slice(0, 4)
                 .join(' | ');
             this.log(`失败：${detail}`);
+        }
+    }
+
+    // ---------- 隐藏管理入口：仅服务端 ADMIN_OPENIDS 里的账号可见 ----------
+
+    /**
+     * 启动时向 admin 云函数做一次身份自检（admin.whoami，任何登录用户可调、只回 isAdmin）：
+     * 只有 isAdmin=true 才在标题页左下角挂一个低调的「管理」小按钮。
+     * 普通玩家 / 本地模式 / 旧服务端（无该 action 返回 1001）/ 网络失败一律静默不展示。
+     */
+    private async setupAdminEntry(): Promise<void> {
+        if (this.adminEntry || this.localOnly) return;
+        const admin = this.platform?.admin;
+        const host = this.host;
+        if (!admin || !host || this.platform?.mode !== 'cloud') return;
+        try {
+            const who = await admin.whoami();
+            if (!who?.isAdmin || this.adminEntry || !host.isValid) return;
+            this.adminEntry = this.buildAdminEntry(host, admin);
+            console.log(`[admin] whoami isAdmin=true，已挂出隐藏管理入口 openid=${who.openid ?? '-'}`);
+            this.log('管理员身份已确认：标题页左下角「管理」入口可用');
+        } catch (e: any) {
+            // 旧版服务端没有 admin.whoami（1001）或网络失败：走普通玩家路径，不打扰
+            console.log(`[admin] whoami 跳过：${String(e?.message ?? e)}`);
+        }
+    }
+
+    /** 标题页左下角低调整小按钮：半透明药丸 + 「管理」二字，不抢主按钮视觉 */
+    private buildAdminEntry(host: Node, admin: IAdminPort): Node {
+        const vs = view.getVisibleSize();
+        const w = vs.width;
+        const h = vs.height;
+        const safe = getSafeInsets();
+        const btn = new Node('AdminEntryBtn');
+        btn.layer = Layers.Enum.UI_2D;
+        host.addChild(btn);
+        // 命中区比视觉药丸略大一圈（160×88 > 112×56），手机上更好点中；画出来的视觉仍是 112×56 小药丸
+        btn.addComponent(UITransform).setContentSize(160, 88);
+        btn.setPosition(-w / 2 + 76, -h / 2 + safe.bottom + 32);
+        const g = btn.addComponent(Graphics);
+        g.fillColor = new Color(20, 28, 42, 150);
+        g.roundRect(-56, -28, 112, 56, 28);
+        g.fill();
+        g.lineWidth = 2;
+        g.strokeColor = new Color(120, 140, 170, 120);
+        g.stroke();
+        const l = new Node('AdminEntryLabel');
+        l.layer = Layers.Enum.UI_2D;
+        btn.addChild(l);
+        l.addComponent(UITransform).setContentSize(100, 46);
+        const label = l.addComponent(Label);
+        label.fontSize = 22;
+        label.lineHeight = 28;
+        label.color = new Color(196, 210, 230, 210);
+        label.horizontalAlign = Label.HorizontalAlign.CENTER;
+        label.verticalAlign = Label.VerticalAlign.CENTER;
+        label.string = '管理';
+        btn.on(
+            Node.EventType.TOUCH_END,
+            () => {
+                this.openAdminPanel(admin);
+            },
+            this,
+        );
+        return btn;
+    }
+
+    private openAdminPanel(admin: IAdminPort): void {
+        if (this.adminHandle) return;
+        const host = this.host;
+        if (!host || !host.isValid) return;
+        try {
+            this.adminHandle = openAdmin(host, {
+                admin,
+                dialog: createDialogPort(),
+                onClose: () => {
+                    this.adminHandle = null;
+                },
+            });
+        } catch (e: any) {
+            const msg = String(e?.stack ?? e?.message ?? e);
+            console.error('[admin] open 失败', msg);
+            this.log(`管理面板打开失败：${msg.split('\n')[0]}`);
         }
     }
 

@@ -28,6 +28,16 @@ import {
   ITelemetryPort,
   TraceEvent,
   TraceSendResult,
+  IAdminPort,
+  AdminIdentity,
+  AdminSchemaStatus,
+  AdminConfigVersion,
+  AdminConfigPublishInput,
+  AdminConfigPublishResult,
+  AdminConfigRollbackResult,
+  AdminSeasonResetResult,
+  AdminBanInput,
+  AdminBanResult,
 } from './types';
 
 const FN = {
@@ -36,6 +46,7 @@ const FN = {
   profile: 'profile',
   rank: 'rank',
   log: 'log',
+  admin: 'admin',
 } as const;
 
 const RETRYABLE = new Set([5001, 5002]);
@@ -49,7 +60,7 @@ export interface CloudAdapterOptions {
   log?: (...args: any[]) => void;
 }
 
-export class CloudAdapter implements ICloudPort, IConfigPort, IRankPort, IProfilePort, ITelemetryPort {
+export class CloudAdapter implements ICloudPort, IConfigPort, IRankPort, IProfilePort, ITelemetryPort, IAdminPort {
   private readonly call: CallFn;
   private readonly timeoutMs: number;
   private readonly retries: number;
@@ -231,6 +242,46 @@ export class CloudAdapter implements ICloudPort, IConfigPort, IRankPort, IProfil
   async send(events: TraceEvent[]): Promise<TraceSendResult> {
     const batch = events.slice(0, 50);
     return this.invoke<TraceSendResult>(FN.log, 'log.push', { events: batch });
+  }
+
+  // ---- IAdminPort：隐藏管理入口（服务端按 ADMIN_OPENIDS 校验，非管理员 1002） ----
+
+  /** 身份自检：任何登录用户可调，返回 isAdmin 决定是否展示入口 */
+  async whoami(): Promise<AdminIdentity> {
+    return this.invoke<AdminIdentity>(FN.admin, 'admin.whoami', {});
+  }
+
+  async schemaStatus(): Promise<AdminSchemaStatus> {
+    return this.invoke<AdminSchemaStatus>(FN.admin, 'admin.schemaStatus', {});
+  }
+
+  async configList(): Promise<{ versions: AdminConfigVersion[] }> {
+    return this.invoke<{ versions: AdminConfigVersion[] }>(FN.admin, 'admin.configList', {});
+  }
+
+  async configPublish(input: AdminConfigPublishInput): Promise<AdminConfigPublishResult> {
+    const data: Record<string, unknown> = { payload: input.payload };
+    if (input.expectedVersion !== undefined) data.expectedVersion = input.expectedVersion;
+    if (input.rolloutPercent !== undefined) data.rolloutPercent = input.rolloutPercent;
+    if (input.note !== undefined) data.note = input.note;
+    return this.invoke<AdminConfigPublishResult>(FN.admin, 'admin.configPublish', data);
+  }
+
+  async configRollback(version: string): Promise<AdminConfigRollbackResult> {
+    return this.invoke<AdminConfigRollbackResult>(FN.admin, 'admin.configRollback', { version });
+  }
+
+  async seasonReset(seasonId?: string): Promise<AdminSeasonResetResult> {
+    const data: Record<string, unknown> = {};
+    if (seasonId) data.seasonId = seasonId;
+    return this.invoke<AdminSeasonResetResult>(FN.admin, 'admin.seasonReset', data);
+  }
+
+  async banPlayer(input: AdminBanInput): Promise<AdminBanResult> {
+    const data: Record<string, unknown> = { openid: input.openid };
+    if (input.days !== undefined) data.days = input.days;
+    if (input.reason !== undefined) data.reason = input.reason;
+    return this.invoke<AdminBanResult>(FN.admin, 'admin.banPlayer', data);
   }
 }
 

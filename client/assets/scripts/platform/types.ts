@@ -152,6 +152,89 @@ export interface IProfilePort {
   deleteAccount(): Promise<AccountDeleteResult>;
 }
 
+/** admin.whoami 返回：当前微信用户是否在服务端 ADMIN_OPENIDS 白名单里 */
+export interface AdminIdentity {
+  isAdmin: boolean;
+  openid?: string;
+}
+
+/** admin.schemaStatus 返回：各集合文档数（集合不存在为 'missing'） */
+export interface AdminSchemaStatus {
+  status: Record<string, number | 'missing'>;
+}
+
+export interface AdminConfigVersion {
+  version: string;
+  status: string;
+  hash: string;
+  payload: string;
+  publishedAt: number;
+  rolloutPercent?: number;
+  note?: string;
+}
+
+export interface AdminConfigPublishInput {
+  payload: string;
+  expectedVersion?: string;
+  rolloutPercent?: number;
+  note?: string;
+}
+
+export interface AdminConfigPublishResult {
+  version: string;
+  hash: string;
+  publishedAt: number;
+}
+
+export interface AdminConfigRollbackResult {
+  version: string;
+  publishedAt: number;
+}
+
+export interface AdminSeasonResetResult {
+  seasonId: string;
+  previousSeasonId: string;
+  archivedCount: number;
+}
+
+export interface AdminBanInput {
+  openid: string;
+  days?: number;
+  reason?: string;
+}
+
+export interface AdminBanResult {
+  bannedUntil: number;
+}
+
+/**
+ * 隐藏管理入口端口：仅云模式提供；服务端按 ADMIN_OPENIDS 校验，
+ * 非管理员调用管理动作返回 1002「非管理员」。whoami 任何登录用户可调。
+ */
+export interface IAdminPort {
+  whoami(): Promise<AdminIdentity>;
+  schemaStatus(): Promise<AdminSchemaStatus>;
+  configList(): Promise<{ versions: AdminConfigVersion[] }>;
+  configPublish(input: AdminConfigPublishInput): Promise<AdminConfigPublishResult>;
+  configRollback(version: string): Promise<AdminConfigRollbackResult>;
+  seasonReset(seasonId?: string): Promise<AdminSeasonResetResult>;
+  banPlayer(input: AdminBanInput): Promise<AdminBanResult>;
+}
+
+/** 弹窗输入选项：placeholder 仅微信输入框生效，defaultValue 作为预填内容 */
+export interface DialogPromptOptions {
+  placeholder?: string;
+  defaultValue?: string;
+  confirmText?: string;
+}
+
+/** 宿主弹窗端口：管理面板需要人工输入 payload / 版本号 / openid 等 */
+export interface IDialogPort {
+  alert(title: string, content: string): Promise<void>;
+  confirm(title: string, content: string, confirmText?: string): Promise<boolean>;
+  prompt(title: string, options?: DialogPromptOptions): Promise<string | null>;
+}
+
 /** 调试日志落盘：HUD 诊断用。宿主侧写 wx.setStorageSync，编辑器/测试里落内存 */
 export interface IDebugPort {
   saveLog(key: string, text: string): void;
@@ -246,6 +329,8 @@ export interface PlatformPorts {
   ad?: IAdPort;
   /** boot.get 一口价；有则启动只打一次云函数 */
   boot?: () => Promise<BootPayload>;
+  /** 隐藏管理入口端口：仅云模式提供（本地/假服务模式缺失，入口不出现） */
+  admin?: IAdminPort;
   ping: () => Promise<{ serverTime: number; env: string; configVersion: string; seasonId: string; openid?: string }>;
 }
 

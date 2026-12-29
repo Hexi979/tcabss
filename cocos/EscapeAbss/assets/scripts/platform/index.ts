@@ -26,6 +26,7 @@ export function createPlatform(opts: PlatformOptions = {}): PlatformPorts {
         rank: cloud,
         profile: cloud,
         telemetry: cloud,
+        admin: cloud,
         ad: WechatAdAdapter.fromWx({
           units: opts.adUnits ?? {},
           log: opts.log,
@@ -151,4 +152,5 @@ export function createPlatform(opts: PlatformOptions = {}): PlatformPorts {
 
 export { CloudAdapter } from './cloudAdapter';
 export { FakeService } from './fakeService';
+export { createDialogPort } from './dialogs';
 export * from './types';

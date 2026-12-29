@@ -685,6 +685,33 @@ async function adminSchemaStatus(ctx) {
   return ok(ctx, { status });
 }
 
+// 身份自检：任何已登录用户可调，只回答「你是不是 ADMIN_OPENIDS 里的管理员」。
+// 客户端据此决定是否展示隐藏管理入口；非管理员只拿到 isAdmin=false，不泄露任何配置。
+async function adminWhoami(ctx) {
+  return ok(ctx, { isAdmin: !!ctx.isAdmin, openid: ctx.openid });
+}
+
+// 配置版本列表（含 payload，仅管理员可读）：供管理面板核对线上版本与选择回滚目标。
+// 注意过滤掉 seasonReset 写在 configs 集合里的 season 文档（它没有 version 字段）。
+async function adminConfigList(ctx) {
+  if (!ctx.isAdmin) return fail(ctx, CODES.NO_OPENID, '非管理员');
+  const rows = await query(ctx, COLL.CONFIGS, {}, { limit: 100 });
+  const seqOf = (v) => parseInt(String(v).replace(/^v/, ''), 10) || 0;
+  const versions = rows
+    .filter((r) => r && typeof r.version === 'string')
+    .sort((a, b) => seqOf(b.version) - seqOf(a.version))
+    .map((r) => ({
+      version: r.version,
+      status: r.status,
+      hash: r.hash,
+      payload: r.payload,
+      publishedAt: r.publishedAt,
+      rolloutPercent: r.rolloutPercent,
+      note: r.note || '',
+    }));
+  return ok(ctx, { versions });
+}
+
 // ---------- T15 埋点：四个事件 + 局内链路 ----------
 
 /** 只收这四类事件；新增事件必须先改这里，防止客户端乱塞字段 */
@@ -768,6 +795,8 @@ const ACTIONS = {
   'rank.self': rankSelf,
   'log.push': logPush,
   ping,
+  'admin.whoami': adminWhoami,
+  'admin.configList': adminConfigList,
   'admin.configPublish': adminPublish,
   'admin.configRollback': adminRollback,
   'admin.seasonReset': adminSeasonReset,
@@ -782,7 +811,7 @@ const FUNCTION_ACTIONS = {
   profile: ['profile.get', 'profile.deleteAccount'],
   rank: ['rank.submit', 'rank.submitMany', 'rank.list', 'rank.self'],
   log: ['log.push'],
-  admin: ['admin.configPublish', 'admin.configRollback', 'admin.seasonReset', 'admin.banPlayer', 'admin.initSchema', 'admin.schemaStatus'],
+  admin: ['admin.whoami', 'admin.configList', 'admin.configPublish', 'admin.configRollback', 'admin.seasonReset', 'admin.banPlayer', 'admin.initSchema', 'admin.schemaStatus'],
 };
 
 async function dispatch(fnName, event, ctx) {

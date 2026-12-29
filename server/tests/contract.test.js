@@ -89,6 +89,42 @@ test('admin：非管理员发布返回 1002，期望版本不符返回 2002，�
   assert.equal(rollback.code, 2003);
 });
 
+test('admin.whoami：任何登录用户可调，只告诉调用者自己是不是管理员', async () => {
+  const db = new FakeDb();
+  const plain = makeCtx(db, { openid: 'ordinary_user' });
+  const r1 = await call('admin', 'admin.whoami', {}, plain);
+  assert.equal(r1.code, 0);
+  assert.equal(r1.data.isAdmin, false);
+  assert.equal(r1.data.openid, 'ordinary_user');
+
+  const admin = makeCtx(db, { openid: 'admin_openid', isAdmin: true });
+  const r2 = await call('admin', 'admin.whoami', {}, admin);
+  assert.equal(r2.code, 0);
+  assert.equal(r2.data.isAdmin, true);
+
+  const anon = makeCtx(db, { openid: '' });
+  assert.equal((await call('admin', 'admin.whoami', {}, anon)).code, 1002);
+});
+
+test('admin.configList：仅管理员可读，按版本号倒序，不含 season 文档', async () => {
+  const db = new FakeDb();
+  const admin = makeCtx(db, { openid: 'admin_openid', isAdmin: true });
+  await seedPublished(db, admin, '{"season":"20261202","tiers":1}');
+  await call('admin', 'admin.configPublish', { payload: '{"a":2}', expectedVersion: 'v1' }, admin);
+  await call('admin', 'admin.seasonReset', { seasonId: '20261203' }, admin);
+
+  const notAdmin = makeCtx(db, { openid: 'someone' });
+  assert.equal((await call('admin', 'admin.configList', {}, notAdmin)).code, 1002);
+
+  const res = await call('admin', 'admin.configList', {}, admin);
+  assert.equal(res.code, 0);
+  assert.deepEqual(res.data.versions.map((v) => v.version), ['v2', 'v1']);
+  assert.equal(res.data.versions[0].status, 'published');
+  assert.equal(res.data.versions[0].payload, '{"a":2}');
+  assert.equal(res.data.versions[1].status, 'archived');
+  assert.equal(res.data.versions[1].payload, '{"season":"20261202","tiers":1}');
+});
+
 test('save.get：无档返回 exists=false', async () => {
   const ctx = makeCtx(new FakeDb());
   const res = await call('save', 'save.get', {}, ctx);
