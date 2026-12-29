@@ -26,5 +26,6 @@
       "uuid": "b98bbb2f-66a3-48a3-a696-852140ef7589"
     }
   ],
-  "skipCompressTexture": true
+  "skipCompressTexture": false,
+  "compressTexture": true
 }
