@@ -17,6 +17,7 @@ import { openRun, type RunHandle } from '../view/run/RunView';
 import { openAdmin, type AdminHandle } from '../view/admin/AdminView';
 import { getSafeInsets } from '../view/uiSafeArea';
 import { AudioService } from '../view/audio/AudioService';
+import { GAME_EDITION } from './Edition';
 import { createCocosCache } from './ConfigCacheStore';
 import { CocosBundleHost, LocalVersionStore } from './CocosBundleHost';
 import { loadGameConfig } from './GameConfig';
@@ -74,16 +75,19 @@ export class GameEntry extends Component {
         const host = this.buildHud();
         this.host = host;
         this.log(`分辨率 ${DESIGN_W}x${DESIGN_H} · 可视区 ${Math.round(view.getVisibleSize().width)}x${Math.round(view.getVisibleSize().height)}`);
-        this.log(`环境 ${ENV_ID}`);
+        // 版本形态：单机版恒定走本地模式（不初始化云开发），线上版恢复正常云端链路
+        const standalone = GAME_EDITION === 'standalone';
+        this.log(`版本形态 ${standalone ? '单机版（纯本地，不连云开发）' : '线上版'} · 环境 ${ENV_ID}`);
 
         // T06：首次启动先取得协议同意；未同意前不加载配置、不初始化云开发。
+        // 单机版无论用户选「同意」还是「仅本地游玩」，都走本地模式（不连云）。
         if (hasConsent()) {
-            void this.runDemo(false);
+            void this.runDemo(standalone);
         } else {
             showConsent(host, {
                 onAgree: () => {
                     this.log('已同意用户协议与隐私政策');
-                    void this.runDemo(false);
+                    void this.runDemo(standalone);
                 },
                 onLocal: () => {
                     this.log('用户选择仅本地游玩：不初始化云开发，进度仅存本机');
