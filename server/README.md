@@ -89,15 +89,23 @@ node scripts/build-functions.js
 
 唯一索引是 `rank.submit` 3003 的兜底：函数里先查重，索引再挡一次并发重复写。
 
-## 环境变量（save 与 admin 两个函数）
+## 环境变量（6 个云函数）
 
 ```
-ENV_NAME=dev                        # 上线改 prod，届时只认微信上下文身份，CLI 测试身份失效
-ADMIN_OPENIDS=<你的 openid>          # 多个用英文逗号
-CONFIG_SALT=<随机串>                 # 预留，配置签名用
+ENV_NAME=prod                       # 6 个函数都设；非 prod 时接受 __asOpenid / cli-bootstrap 测试身份（仅用于开发验收）
+ADMIN_OPENIDS=<你的 openid>          # admin、save 两个函数；多个用英文逗号
+CONFIG_SALT=<随机串>                 # admin、save 两个函数；预留，配置签名用
 ```
 
 首次上线前：在小游戏里调一次 `ping`，返回值里的 `openid` 就是你的，填进 `ADMIN_OPENIDS` 再重新部署 save 与 admin。
+
+**2026-12-29 生产态收口（已完成）**：
+
+- 6 个函数均已设 `ENV_NAME=prod`（admin、save 另配 `ADMIN_OPENIDS`、`CONFIG_SALT`）并重部署；控制台测试带 `__asOpenid` / `cli-bootstrap` 调用 6 个函数均返回 `1002 未取得用户标识`。
+- 依赖统一为 `wx-server-sdk` `4.0.3`（`~2.6.3` 在 Node.js 16 运行时重装依赖会拉到 `sax@2.0.0` 导致冷启动失败，见 CloudBase 公告 #1989）；当前运行时：log 为 Node.js 20.19，其余 5 个为 Node.js 16.13。
+- `event_logs` 已建索引：`idx_run_seq`（runId+seq）、`idx_openid_ts`（openid+ts）、`idx_event_ts`（event+ts）。
+- 云端数据：`saves / leaderboard_entries / event_logs / players / rate_limits` 已清空；`configs` 保留 v1(archived)、v2(published)，当前已发布 v2 payload 为 `{"season":"20261202","tiers":1}`。
+- **注意**：prod 下 `tcb fn invoke admin` 与控制台测试没有用户 OPENID，一律 `1002`；运营 SOP 里的热更/回滚/封禁/赛季命令在 prod 不可用，需改用带用户身份的调用路径（如小游戏内管理员入口）。`scripts/acceptance.py`（依赖 tcb CLI + dev 测试身份）在 prod 下同样不再可用，只适用于 dev。
 
 ## 已完成的验收（云端实测）
 

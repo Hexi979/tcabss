@@ -4,6 +4,6 @@
   "description": "逃出Abss 埋点上报云函数（T15）",
   "main": "index.js",
   "dependencies": {
-    "wx-server-sdk": "~2.6.3"
+    "wx-server-sdk": "4.0.3"
   }
 }
