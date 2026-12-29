@@ -33,8 +33,10 @@ export interface RunSnapshot {
   /** T44 九态新增全局加成（0/缺省 = 未选该轴） */
   firstTurnAttackBonusPct?: number;
   drawPerTurn?: number;
-  endTurnHeal?: number;
-  firstCardDiscountPerTurn?: number;
+  /** T44 调息：每节点开始回血（跑图层结算） */
+  nodeStartHeal?: number;
+  /** T44 清心：每场战斗第 1 回合首张牌减免 */
+  firstTurnFirstCardDiscount?: number;
   growPerWin?: number;
   /** T44 熟战已叠层数（上限 8） */
   growCount?: number;

@@ -413,8 +413,8 @@ export class RunView {
   /** T44 九态新增全局加成 */
   private firstTurnAttackBonusPct = 0;
   private drawPerTurn = 0;
-  private endTurnHeal = 0;
-  private firstCardDiscountPerTurn = 0;
+  private nodeStartHeal = 0;
+  private firstTurnFirstCardDiscount = 0;
   private growPerWin = 0;
   private growCount = 0;
   private coinPerWin = 0;
@@ -646,8 +646,8 @@ export class RunView {
     this.openingEnergyBonus = saved.openingEnergyBonus ?? 0;
     this.firstTurnAttackBonusPct = saved.firstTurnAttackBonusPct ?? 0;
     this.drawPerTurn = saved.drawPerTurn ?? 0;
-    this.endTurnHeal = saved.endTurnHeal ?? 0;
-    this.firstCardDiscountPerTurn = saved.firstCardDiscountPerTurn ?? 0;
+    this.nodeStartHeal = saved.nodeStartHeal ?? 0;
+    this.firstTurnFirstCardDiscount = saved.firstTurnFirstCardDiscount ?? 0;
     this.growPerWin = saved.growPerWin ?? 0;
     this.growCount = saved.growCount ?? 0;
     this.coinPerWin = saved.coinPerWin ?? 0;
@@ -717,8 +717,8 @@ export class RunView {
       openingEnergyBonus: this.openingEnergyBonus,
       firstTurnAttackBonusPct: this.firstTurnAttackBonusPct,
       drawPerTurn: this.drawPerTurn,
-      endTurnHeal: this.endTurnHeal,
-      firstCardDiscountPerTurn: this.firstCardDiscountPerTurn,
+      nodeStartHeal: this.nodeStartHeal,
+      firstTurnFirstCardDiscount: this.firstTurnFirstCardDiscount,
       growPerWin: this.growPerWin,
       growCount: this.growCount,
       coinPerWin: this.coinPerWin,
@@ -1213,8 +1213,8 @@ export class RunView {
     this.openingEnergyBonus = 0;
     this.firstTurnAttackBonusPct = 0;
     this.drawPerTurn = 0;
-    this.endTurnHeal = 0;
-    this.firstCardDiscountPerTurn = 0;
+    this.nodeStartHeal = 0;
+    this.firstTurnFirstCardDiscount = 0;
     this.growPerWin = 0;
     this.growCount = 0;
     this.coinPerWin = 0;
@@ -2098,8 +2098,8 @@ export class RunView {
     // T44 六新态全局加成接入
     if (state.firstTurnAttackBonusPct) this.firstTurnAttackBonusPct += state.firstTurnAttackBonusPct;
     if (state.drawPerTurn) this.drawPerTurn = state.drawPerTurn;
-    if (state.endTurnHeal) this.endTurnHeal += state.endTurnHeal;
-    if (state.firstCardDiscountPerTurn) this.firstCardDiscountPerTurn += state.firstCardDiscountPerTurn;
+    if (state.nodeStartHeal) this.nodeStartHeal += state.nodeStartHeal;
+    if (state.firstTurnFirstCardDiscount) this.firstTurnFirstCardDiscount += state.firstTurnFirstCardDiscount;
     if (state.growPerWin) this.growPerWin += state.growPerWin;
     if (state.coinPerWin) this.coinPerWin += state.coinPerWin;
     if (state.startCoinBonus) {
@@ -2242,8 +2242,7 @@ export class RunView {
       openingEnergyBonus: this.openingEnergyBonus,
       firstTurnAttackBonusPct: this.firstTurnAttackBonusPct || undefined,
       drawPerTurn: this.drawPerTurn || undefined,
-      endTurnHeal: this.endTurnHeal || undefined,
-      firstCardDiscountPerTurn: this.firstCardDiscountPerTurn || undefined,
+      firstTurnFirstCardDiscount: this.firstTurnFirstCardDiscount || undefined,
       intentDamageScale: difficultyTier(this.difficulty).intentDamageScale,
       seed: (this.seed + n.index * 97) % 100000,
     });
@@ -2628,6 +2627,14 @@ export class RunView {
     }
     this.index += 1;
     this.trace(`推进到节点 ${this.index}`);
+    // T44 调息：每节点开始回血，不超过最大血量（节点 0 开局满血自然无感）
+    if (this.nodeStartHeal > 0 && this.hp > 0) {
+      const healed = Math.min(this.nodeStartHeal, Math.max(0, this.maxHp - this.hp));
+      if (healed > 0) {
+        this.hp += healed;
+        this.trace(`调息：节点 ${this.index} 开始回血 +${healed}（当前 ${this.hp}/${this.maxHp}）`);
+      }
+    }
     void AudioService.sfx('sfx_node');
     this.persistCheckpoint();
     this.render();

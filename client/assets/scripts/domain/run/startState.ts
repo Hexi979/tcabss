@@ -20,10 +20,10 @@ export interface StartState {
   firstTurnAttackBonusPct?: number;
   /** T44 敏锐：每回合抽牌数（缺省 5） */
   drawPerTurn?: number;
-  /** T44 调息：每回合结束回血 */
-  endTurnHeal?: number;
-  /** T44 清心：每回合首张牌费用减免 */
-  firstCardDiscountPerTurn?: number;
+  /** T44 调息：每节点开始回血（不超过最大血量，跑图层结算） */
+  nodeStartHeal?: number;
+  /** T44 清心：每场战斗第 1 回合首张牌费用减免（最低 0） */
+  firstTurnFirstCardDiscount?: number;
   /** T44 熟战：每场胜利后随机 1 张攻击牌伤害 +N（本局内，上限 8 层） */
   growPerWin?: number;
   /** T44 丰收：开局金币 / 每胜金币 */
@@ -70,14 +70,14 @@ export const START_STATES: StartState[] = [
   {
     id: 'recup',
     name: '调息',
-    desc: '每回合结束恢复 3 点血量，不超过最大血量',
-    endTurnHeal: 3,
+    desc: '每节点开始恢复 5 点血量，不超过最大血量',
+    nodeStartHeal: 5,
   },
   {
     id: 'focus',
     name: '清心',
-    desc: '每回合打出的第一张牌费用 -1，最低 0 费',
-    firstCardDiscountPerTurn: 1,
+    desc: '每场战斗第一回合打出的第一张牌费用 -1，最低 0 费',
+    firstTurnFirstCardDiscount: 1,
   },
   {
     id: 'veteran',

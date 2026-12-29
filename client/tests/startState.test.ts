@@ -28,8 +28,8 @@ test('起始状态九种，id 与关键数值与设计方案一致', () => {
   assert.equal(startStateById('prepared').openingEnergyBonus, 1);
   assert.equal(startStateById('vanguard').firstTurnAttackBonusPct, 0.4);
   assert.equal(startStateById('insight').drawPerTurn, 6);
-  assert.equal(startStateById('recup').endTurnHeal, 3);
-  assert.equal(startStateById('focus').firstCardDiscountPerTurn, 1);
+  assert.equal(startStateById('recup').nodeStartHeal, 5);
+  assert.equal(startStateById('focus').firstTurnFirstCardDiscount, 1);
   assert.equal(startStateById('veteran').growPerWin, 1);
   assert.equal(startStateById('harvest').startCoinBonus, 30);
   assert.equal(startStateById('harvest').coinPerWin, 6);
@@ -94,18 +94,15 @@ test('敏锐：每回合抽 6 张', () => {
   assert.equal(b.state.hand.length, 6);
 });
 
-test('调息：回合结束回血 3 且不超上限', () => {
-  const b = new Battle({ enemies: [dummy()], deck: [], playerHp: 50, playerMaxHp: 80, endTurnHeal: 3 });
+test('调息回血已移出战斗回合结算（改由跑图节点开始结算）', () => {
+  const b = new Battle({ enemies: [dummy()], deck: [], playerHp: 50, playerMaxHp: 80 });
   b.endTurn();
-  assert.equal(b.state.player.hp, 53);
-  const full = new Battle({ enemies: [dummy()], deck: [], playerHp: 80, playerMaxHp: 80, endTurnHeal: 3 });
-  full.endTurn();
-  assert.equal(full.state.player.hp, 80);
+  assert.equal(b.state.player.hp, 50);
 });
 
-test('清心：每回合首张牌费用 -1，第二张恢复原价', () => {
+test('清心：仅第 1 回合首张牌 -1 费，同回合第二张与第 2 回合均原价', () => {
   const heavy = makeCard(CARD_BY_ID['S2']);
-  const b = new Battle({ enemies: [dummy()], deck: [heavy, heavy], firstCardDiscountPerTurn: 1 });
+  const b = new Battle({ enemies: [dummy()], deck: [heavy, heavy], firstTurnFirstCardDiscount: 1 });
   const first = b.state.hand[0];
   assert.equal(b.costOf(first), Math.max(0, first.cost - 1));
   assert.equal(b.selectCard(0).ok, true);
@@ -116,7 +113,12 @@ test('清心：每回合首张牌费用 -1，第二张恢复原价', () => {
     assert.equal(b.costOf(second), second.cost);
   }
   b.endTurn();
-  assert.equal(b.state.player.firstCardDiscount, 1);
+  assert.equal(b.state.turn, 2);
+  assert.equal(b.state.player.firstCardDiscount, 0);
+  if (b.state.hand.length) {
+    const t2 = b.state.hand[0];
+    assert.equal(b.costOf(t2), t2.cost);
+  }
 });
 
 test('熟战：growCard 每段伤害 +1 且文案同步', () => {
