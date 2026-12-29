@@ -647,7 +647,10 @@ export class RunView {
     this.firstTurnAttackBonusPct = saved.firstTurnAttackBonusPct ?? 0;
     this.drawPerTurn = saved.drawPerTurn ?? 0;
     this.nodeStartHeal = saved.nodeStartHeal ?? 0;
-    this.firstTurnFirstCardDiscount = saved.firstTurnFirstCardDiscount ?? 0;
+    // 旧断点字段名兼容：firstCardDiscountPerTurn → firstTurnFirstCardDiscount
+    this.firstTurnFirstCardDiscount = saved.firstTurnFirstCardDiscount
+      ?? (saved as RunSnapshot & { firstCardDiscountPerTurn?: number }).firstCardDiscountPerTurn
+      ?? 0;
     this.growPerWin = saved.growPerWin ?? 0;
     this.growCount = saved.growCount ?? 0;
     this.coinPerWin = saved.coinPerWin ?? 0;
