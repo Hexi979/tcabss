@@ -416,18 +416,19 @@ export function renderStartChoice(
   }
   cursor += TITLE_H + 22;
 
+  // 标题下常态不再展示说明文案（按验收删除），仅保留一块固定留白区承载动态提示：
+  // 广告刷新结果 / “请先点选”等操作警告。留白高度恒定，出现提示时下方状态卡不跳动。
   const DESC_H = 80;
-  const descText = data.notice
-    || (data.refreshRemaining > 0
-      ? '九态随机展示 3 种、三选一，全局生效至本局结束。可看广告刷新 1 次，从余下 6 态重抽，原选择保留。'
-      : '九态随机展示 3 种、三选一，全局生效至本局结束。本局刷新已用，原选择保留。');
-  const desc = label(
-    root, 'Desc', 0, topY - cursor - DESC_H / 2, 600, DESC_H,
-    23, data.notice ? C.warn : C.sub, Label.HorizontalAlign.CENTER,
-  );
-  desc.string = descText;
-  desc.lineHeight = 38;
+  const noticeY = topY - cursor - DESC_H / 2;
   cursor += DESC_H + 30;
+  if (data.notice) {
+    const desc = label(
+      root, 'Desc', 0, noticeY, 600, DESC_H,
+      23, C.warn, Label.HorizontalAlign.CENTER,
+    );
+    desc.string = data.notice;
+    desc.lineHeight = 38;
+  }
 
   // ---------- 状态卡 ----------
   const CARD_W = 640;

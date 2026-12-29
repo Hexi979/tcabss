@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
 import {
   availablePoolIds,
+  battleRewardPoolIds,
   createUnlockProgress,
   normalizeUnlockProgress,
   recordUnlockClear,
@@ -13,6 +14,7 @@ import {
   unlockedSpecialIds,
   unlockSummary,
 } from '../assets/scripts/domain/run/unlock';
+import { rollShopOffers } from '../assets/scripts/domain/run/shop';
 
 const STARTER = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8'];
 const REGULAR = Array.from({ length: 14 }, (_, i) => `R${String(i + 1).padStart(2, '0')}`);
@@ -85,4 +87,32 @@ test('重复记录不改变已封顶进度；解锁文案与计数一致', () =>
 
 test('特殊卡总数与每批数量一致：10 张 / 每次 2 张 / 共 5 次封顶', () => {
   assert.equal(SPECIAL.length, TOTAL_UNLOCK_CLEARS * SPECIAL_PER_CLEAR);
+});
+
+test('战斗奖励池剔除初始卡组 8 张：0 通关只剩余 14 张常规卡，商店池仍含起始 8 张', () => {
+  const zero = createUnlockProgress();
+  const reward = battleRewardPoolIds(zero, ALL, STARTER, REGULAR);
+  assert.deepEqual(reward, REGULAR);
+  assert.equal(reward.length, 14);
+  assert.ok(reward.every((id) => !STARTER.includes(id)));
+  // 商店 / 其它入口走 availablePoolIds，保持 22 张不变
+  assert.equal(availablePoolIds(zero, ALL, STARTER, REGULAR).length, 22);
+});
+
+test('战斗奖励池随通关解锁特殊卡：第 1 次通关补入 X01/X02，仍无起始 8 张', () => {
+  const one = recordUnlockClear(createUnlockProgress());
+  const reward = battleRewardPoolIds(one, ALL, STARTER, REGULAR);
+  assert.equal(reward.length, 16);
+  assert.ok(reward.includes('X01') && reward.includes('X02'));
+  assert.ok(!reward.includes('X03'));
+  assert.ok(reward.every((id) => !STARTER.includes(id)));
+});
+
+test('二选一实际抽卡：扫描 200 个种子均不出现初始卡组 S1–S8', () => {
+  const reward = battleRewardPoolIds(recordUnlockClear(createUnlockProgress()), ALL, STARTER, REGULAR);
+  for (let seed = 0; seed < 200; seed += 1) {
+    const picks = rollShopOffers(seed, reward, 2, 1);
+    assert.equal(picks.length, 2);
+    for (const p of picks) assert.ok(!STARTER.includes(p.spec.id), `seed=${seed} 抽到起始卡 ${p.spec.id}`);
+  }
 });

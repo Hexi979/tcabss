@@ -11,6 +11,7 @@ import { CARD_POOL, STARTER_IDS } from '../../domain/battle/cardPool';
 import type { CardSpec } from '../../domain/battle/cardPool';
 import {
   availablePoolIds,
+  battleRewardPoolIds,
   createUnlockProgress,
   recordUnlockClear,
   unlockedSpecialCount,
@@ -772,9 +773,14 @@ export class RunView {
     return CARD_POOL.filter((c) => c.id.startsWith('X')).length;
   }
 
-  /** T30：商店 / 战斗奖励可用卡池 = 起始 + 常规 + 已解锁特殊；未解锁特殊卡不进池 */
+  /** T30：商店可用卡池 = 起始 + 常规 + 已解锁特殊；未解锁特殊卡不进池 */
   private poolIds(): string[] {
     return availablePoolIds(this.unlock, CARD_POOL.map((c) => c.id), STARTER_IDS, SHOP_REGULAR_IDS);
+  }
+
+  /** 战斗胜利奖励（卡牌二选一）池：剔除初始卡组 8 张（S1–S8），只出常规 + 已解锁特殊卡 */
+  private rewardPoolIds(): string[] {
+    return battleRewardPoolIds(this.unlock, CARD_POOL.map((c) => c.id), STARTER_IDS, SHOP_REGULAR_IDS);
   }
 
   /** v20：难度页专属背景层，让月夜断塔与门廊成为主视觉，同时压暗上下边缘保证文字对比 */
@@ -2323,7 +2329,7 @@ export class RunView {
       return;
     }
     const seed = (this.seed + n.index * 1777 + this.coin * 31 + this.deck.length * 13) % 100000;
-    const choices = rollShopOffers(seed, this.poolIds(), 2, this.difficulty);
+    const choices = rollShopOffers(seed, this.rewardPoolIds(), 2, this.difficulty);
     if (!choices.length) {
       this.finishSettlement();
       return;

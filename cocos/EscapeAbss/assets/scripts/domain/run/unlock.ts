@@ -72,6 +72,20 @@ export function availablePoolIds(
   return [...starterIds, ...regularIds, ...unlockedSpecialIds(progress, special)];
 }
 
+/**
+ * 战斗胜利奖励（卡牌二选一）可用卡池：在 availablePoolIds 基础上剔除初始卡组 8 张，
+ * 只出常规卡 + 已解锁特殊卡。商店等其它入口仍走 availablePoolIds，不受影响。
+ */
+export function battleRewardPoolIds(
+  progress: CardUnlockProgress,
+  allIds: string[],
+  starterIds: string[],
+  regularIds: string[],
+): string[] {
+  const starter = new Set(starterIds);
+  return availablePoolIds(progress, allIds, starterIds, regularIds).filter((id) => !starter.has(id));
+}
+
 /** 文案：当前解锁进度，供结算 / 开始页展示 */
 export function unlockSummary(progress: CardUnlockProgress, specialTotal: number): string {
   const unlocked = unlockedSpecialCount(progress, specialTotal);
