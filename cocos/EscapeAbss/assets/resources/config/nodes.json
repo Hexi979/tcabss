@@ -117,6 +117,43 @@
       "name": "筹备",
       "desc": "每场战斗首回合能量 +1",
       "openingEnergyBonus": 1
+    },
+    {
+      "id": "vanguard",
+      "name": "先锋",
+      "desc": "每场战斗第 1 回合攻击牌伤害 +40%，本局 8 场开场生效",
+      "firstTurnAttackBonusPct": 0.4
+    },
+    {
+      "id": "insight",
+      "name": "敏锐",
+      "desc": "每回合抽牌 +1（5 张变 6 张），本局全部战斗生效",
+      "drawPerTurn": 6
+    },
+    {
+      "id": "recup",
+      "name": "调息",
+      "desc": "每回合结束恢复 3 点血量，不超过最大血量",
+      "endTurnHeal": 3
+    },
+    {
+      "id": "focus",
+      "name": "清心",
+      "desc": "每回合打出的第一张牌费用 -1，最低 0 费",
+      "firstCardDiscountPerTurn": 1
+    },
+    {
+      "id": "veteran",
+      "name": "熟战",
+      "desc": "每场战斗胜利后随机 1 张攻击牌伤害 +1，最多叠 8 层",
+      "growPerWin": 1
+    },
+    {
+      "id": "harvest",
+      "name": "丰收",
+      "desc": "开局金币 +30，每场战斗胜利后金币 +6",
+      "startCoinBonus": 30,
+      "coinPerWin": 6
     }
   ],
   "nodeHints": {

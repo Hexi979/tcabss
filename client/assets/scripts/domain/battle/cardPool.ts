@@ -245,4 +245,21 @@ export function cardLabel(card: CardDef): string {
   return `${card.name}${card.upgraded ? '+' : ''} · ${card.cost} 费 · ${card.text ?? ''}`;
 }
 
+/**
+ * T44 熟战：本局内成长，攻击牌每段伤害 +n（不改动 spec，只改实例）。
+ * 展示文案同步把「造成 X 点」里的数值逐段 +n，保持手牌/结算面板读数一致。
+ */
+export function growCard(card: CardDef, n = 1): CardDef {
+  const effects = (card.effects ?? []).map((e) => (e.kind === 'damage' ? { ...e, amount: e.amount + n } : { ...e }));
+  const grow = (card.grow ?? 0) + n;
+  const text = (card.text ?? '').replace(/(\d+)(?= 点)/g, (m) => String(Number(m) + n));
+  return {
+    ...card,
+    effects,
+    grow,
+    damage: card.damage !== undefined ? card.damage + n : card.damage,
+    text,
+  };
+}
+
 export const STARTER_DECK: CardDef[] = makeStarterDeck();

@@ -74,6 +74,66 @@ const THEMES: Record<StartStateId, Theme> = {
     chipBorder: new Color(255, 206, 96, 66),
     chipText: new Color(255, 221, 146, 255),
   },
+  vanguard: {
+    tag: '输出',
+    main: new Color(255, 107, 107, 255),
+    selectedFill: new Color(58, 32, 34, 235),
+    softFill: new Color(255, 90, 90, 50),
+    softBorder: new Color(255, 107, 107, 70),
+    chipFill: new Color(255, 90, 90, 33),
+    chipBorder: new Color(255, 90, 90, 72),
+    chipText: new Color(255, 150, 150, 255),
+  },
+  insight: {
+    tag: '控制',
+    main: new Color(122, 162, 255, 255),
+    selectedFill: new Color(30, 38, 60, 235),
+    softFill: new Color(96, 140, 255, 48),
+    softBorder: new Color(122, 162, 255, 70),
+    chipFill: new Color(96, 140, 255, 30),
+    chipBorder: new Color(96, 140, 255, 70),
+    chipText: new Color(160, 190, 255, 255),
+  },
+  recup: {
+    tag: '生存',
+    main: new Color(168, 224, 142, 255),
+    selectedFill: new Color(36, 50, 32, 235),
+    softFill: new Color(150, 214, 120, 46),
+    softBorder: new Color(168, 224, 142, 66),
+    chipFill: new Color(150, 214, 120, 28),
+    chipBorder: new Color(150, 214, 120, 66),
+    chipText: new Color(186, 232, 160, 255),
+  },
+  focus: {
+    tag: '能量',
+    main: new Color(148, 222, 255, 255),
+    selectedFill: new Color(28, 46, 54, 235),
+    softFill: new Color(110, 200, 245, 46),
+    softBorder: new Color(148, 222, 255, 66),
+    chipFill: new Color(110, 200, 245, 28),
+    chipBorder: new Color(110, 200, 245, 66),
+    chipText: new Color(168, 228, 255, 255),
+  },
+  veteran: {
+    tag: '成长',
+    main: new Color(207, 146, 255, 255),
+    selectedFill: new Color(46, 32, 58, 235),
+    softFill: new Color(190, 120, 250, 46),
+    softBorder: new Color(207, 146, 255, 66),
+    chipFill: new Color(190, 120, 250, 28),
+    chipBorder: new Color(190, 120, 250, 66),
+    chipText: new Color(219, 170, 255, 255),
+  },
+  harvest: {
+    tag: '经济',
+    main: new Color(230, 194, 122, 255),
+    selectedFill: new Color(52, 44, 28, 235),
+    softFill: new Color(226, 189, 110, 46),
+    softBorder: new Color(230, 194, 122, 66),
+    chipFill: new Color(226, 189, 110, 28),
+    chipBorder: new Color(226, 189, 110, 66),
+    chipText: new Color(238, 208, 146, 255),
+  },
 };
 
 export interface StartChoiceData {
@@ -206,6 +266,59 @@ function drawIcon(g: Graphics, id: StartStateId, color: Color): void {
     g.lineTo(-1.3, 3.4);
     g.lineTo(4.8, -3.4);
     g.stroke();
+  } else if (id === 'vanguard') {
+    // 双斜斩：爆发意象
+    g.moveTo(-6.5, 7.5);
+    g.lineTo(1.5, -8);
+    g.stroke();
+    g.moveTo(-0.5, 8);
+    g.lineTo(7.5, -7.5);
+    g.stroke();
+    g.moveTo(-7.5, -6);
+    g.lineTo(-3.5, -6);
+    g.stroke();
+  } else if (id === 'insight') {
+    // 眼：外圈 + 瞳点
+    g.circle(0, 0, 8.6);
+    g.stroke();
+    g.circle(0, 0, 3.2);
+    g.fill();
+  } else if (id === 'recup') {
+    // 回复十字
+    g.moveTo(0, 8.5);
+    g.lineTo(0, -8.5);
+    g.stroke();
+    g.moveTo(-8.5, 0);
+    g.lineTo(8.5, 0);
+    g.stroke();
+  } else if (id === 'focus') {
+    // 圆环 + 减号：费用减免
+    g.circle(0, 0, 8.6);
+    g.stroke();
+    g.moveTo(-4.6, 0);
+    g.lineTo(4.6, 0);
+    g.stroke();
+  } else if (id === 'veteran') {
+    // 上升折线：成长
+    g.moveTo(-7.5, 6.5);
+    g.lineTo(-1.5, -0.5);
+    g.lineTo(2.5, 3);
+    g.lineTo(7.5, -6.5);
+    g.stroke();
+    g.moveTo(3.5, -6.5);
+    g.lineTo(7.5, -6.5);
+    g.lineTo(7.5, -2.5);
+    g.stroke();
+  } else if (id === 'harvest') {
+    // 金币：圆环 + 内横线
+    g.circle(0, 0, 8.6);
+    g.stroke();
+    g.moveTo(-4.2, -2.6);
+    g.lineTo(4.2, -2.6);
+    g.stroke();
+    g.moveTo(-4.2, 2.6);
+    g.lineTo(4.2, 2.6);
+    g.stroke();
   } else {
     g.moveTo(2.5, 12);
     g.lineTo(-7, 1);
@@ -306,8 +419,8 @@ export function renderStartChoice(
   const DESC_H = 80;
   const descText = data.notice
     || (data.refreshRemaining > 0
-      ? '三选一，全局生效至本局结束。可看广告刷新 1 次，原选择保留。'
-      : '三选一，全局生效至本局结束。本局刷新已用，原选择保留。');
+      ? '九态随机展示 3 种、三选一，全局生效至本局结束。可看广告刷新 1 次，从余下 6 态重抽，原选择保留。'
+      : '九态随机展示 3 种、三选一，全局生效至本局结束。本局刷新已用，原选择保留。');
   const desc = label(
     root, 'Desc', 0, topY - cursor - DESC_H / 2, 600, DESC_H,
     23, data.notice ? C.warn : C.sub, Label.HorizontalAlign.CENTER,

@@ -40,6 +40,8 @@ export interface CardDef {
   target: TargetKind;
   /** 已强化标记，仅影响展示与升级幂等 */
   upgraded?: boolean;
+  /** T44 熟战：本局成长叠层（攻击牌伤害 +grow） */
+  grow?: number;
   /** T23 数据驱动效果；旧测试卡可继续用 damage/block 等旧字段 */
   effects?: CardEffect[];
   /** 单段伤害；hits>1 时每段独立结算护甲（旧字段，保留兼容） */

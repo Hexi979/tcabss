@@ -6,7 +6,7 @@
  */
 import { Color, Graphics, Label, Layers, Node, Sprite, SpriteFrame, UITransform, view } from 'cc';
 import { Battle } from '../../domain/battle/battle';
-import { CARD_BY_ID, makeCard, makeStarterDeck, upgradeCard } from '../../domain/battle/cards';
+import { CARD_BY_ID, makeCard, makeStarterDeck, upgradeCard, growCard } from '../../domain/battle/cards';
 import { CARD_POOL, STARTER_IDS } from '../../domain/battle/cardPool';
 import type { CardSpec } from '../../domain/battle/cardPool';
 import {
@@ -45,7 +45,8 @@ import {
 } from '../../domain/run/shop';
 import {
   START_STATES,
-  rotateStartStates,
+  drawStartOffer,
+  redrawStartOffer,
   startStateById,
   type StartState,
   type StartStateId,
@@ -409,9 +410,18 @@ export class RunView {
   private attackBonusPct = 0;
   private endTurnArmor = 0;
   private openingEnergyBonus = 0;
+  /** T44 九态新增全局加成 */
+  private firstTurnAttackBonusPct = 0;
+  private drawPerTurn = 0;
+  private endTurnHeal = 0;
+  private firstCardDiscountPerTurn = 0;
+  private growPerWin = 0;
+  private growCount = 0;
+  private coinPerWin = 0;
   private startStateName = '';
   private startApplied = false;
-  private startOptions: StartState[] = START_STATES.slice();
+  /** T44：第 0 节点展示面（九态随机三选一）；空数组表示待抽 */
+  private startOptions: StartState[] = [];
   private startChoiceId: StartStateId | null = null;
   private startNotice = '';
   private deck: CardDef[] = makeStarterDeck();
@@ -634,6 +644,17 @@ export class RunView {
     this.attackBonusPct = saved.attackBonusPct ?? 0;
     this.endTurnArmor = saved.endTurnArmor ?? 0;
     this.openingEnergyBonus = saved.openingEnergyBonus ?? 0;
+    this.firstTurnAttackBonusPct = saved.firstTurnAttackBonusPct ?? 0;
+    this.drawPerTurn = saved.drawPerTurn ?? 0;
+    this.endTurnHeal = saved.endTurnHeal ?? 0;
+    this.firstCardDiscountPerTurn = saved.firstCardDiscountPerTurn ?? 0;
+    this.growPerWin = saved.growPerWin ?? 0;
+    this.growCount = saved.growCount ?? 0;
+    this.coinPerWin = saved.coinPerWin ?? 0;
+    const offerIds = (saved.startOfferIds ?? []) as StartStateId[];
+    this.startOptions = offerIds.length === 3 && offerIds.every((id) => START_STATES.some((s) => s.id === id))
+      ? offerIds.map((id) => startStateById(id))
+      : drawStartOffer();
     this.battleTurns = Math.max(0, Math.round(saved.battleTurns ?? saved.turns ?? 0));
     this.adPolicy = new AdPolicy();
     this.adPolicy.restore(saved.adPolicy as any);
@@ -648,7 +669,6 @@ export class RunView {
     this.upgradePage = 0;
     this.upgradeOpen = false;
     this.upgradeSource = 'camp';
-    this.startOptions = START_STATES.slice();
     this.startNotice = '';
     this.difficultySelected = true;
     this.clearRecorded = false;
@@ -661,9 +681,13 @@ export class RunView {
     if (!tokens?.length) return makeStarterDeck();
     const deck = tokens
       .map((token) => {
-        const [specId, upgraded] = token.split('|');
+        const [specId, upgraded, grow] = token.split('|');
         const spec = CARD_BY_ID[specId];
-        return spec ? makeCard(spec, upgraded === '1') : null;
+        if (!spec) return null;
+        let card = makeCard(spec, upgraded === '1');
+        const g = Math.max(0, Math.round(Number(grow) || 0));
+        if (g > 0) card = growCard(card, g);
+        return card;
       })
       .filter((c): c is CardDef => !!c);
     return deck.length ? deck : makeStarterDeck();
@@ -679,7 +703,7 @@ export class RunView {
       maxHp: this.maxHp,
       turns: this.battleTurns,
       startedAt: this.startedAt,
-      deck: this.deck.map((c) => `${c.specId ?? c.id}|${c.upgraded ? 1 : 0}`),
+      deck: this.deck.map((c) => `${c.specId ?? c.id}|${c.upgraded ? 1 : 0}|${c.grow ?? 0}`),
       seed: this.seed,
       branch: this.branch,
       coin: this.coin,
@@ -687,9 +711,17 @@ export class RunView {
       startStateId: this.startChoiceId ?? null,
       startStateName: this.startStateName,
       startApplied: this.startApplied,
+      startOfferIds: this.startOptions.map((s) => s.id),
       attackBonusPct: this.attackBonusPct,
       endTurnArmor: this.endTurnArmor,
       openingEnergyBonus: this.openingEnergyBonus,
+      firstTurnAttackBonusPct: this.firstTurnAttackBonusPct,
+      drawPerTurn: this.drawPerTurn,
+      endTurnHeal: this.endTurnHeal,
+      firstCardDiscountPerTurn: this.firstCardDiscountPerTurn,
+      growPerWin: this.growPerWin,
+      growCount: this.growCount,
+      coinPerWin: this.coinPerWin,
       battleTurns: this.battleTurns,
       adPolicy: this.adPolicy.snapshot(),
       cleared: this.cleared,
@@ -1171,7 +1203,7 @@ export class RunView {
     this.battleTurns = 0;
     this.adRound = 0;
     this.battleEntryHp = 0;
-    this.startOptions = START_STATES.slice();
+    this.startOptions = drawStartOffer();
     this.startChoiceId = null;
     this.startStateName = '';
     this.startApplied = false;
@@ -1179,6 +1211,13 @@ export class RunView {
     this.attackBonusPct = 0;
     this.endTurnArmor = 0;
     this.openingEnergyBonus = 0;
+    this.firstTurnAttackBonusPct = 0;
+    this.drawPerTurn = 0;
+    this.endTurnHeal = 0;
+    this.firstCardDiscountPerTurn = 0;
+    this.growPerWin = 0;
+    this.growCount = 0;
+    this.coinPerWin = 0;
     this.adPolicy = new AdPolicy();
     this.maxHp = scaledPlayerMaxHp(DEFAULT_PLAYER_MAX_HP, 0, difficultyTier(this.difficulty));
     this.hp = this.maxHp;
@@ -1960,6 +1999,8 @@ export class RunView {
       this.advance();
       return;
     }
+    // T44：展示面为空（首进/配置后首次）时从九态池抽三选一
+    if (!this.startOptions.length) this.startOptions = drawStartOffer();
     // T19 视觉优化：起始页改用全屏定制面板，不再走通用 overlay
     this.overlay = null;
     this.startOpen = true;
@@ -2027,9 +2068,10 @@ export class RunView {
       return;
     }
     this.requestAd('start_refresh', undefined, () => {
-      this.startOptions = rotateStartStates(this.startOptions);
-      this.startNotice = '刷新完成：三种状态已重抽，原选择保留';
-      this.trace(`起始状态刷新完成，广告计数 ${this.adPolicy.totalUsed}/32`);
+      // T44：刷新从余下 6 态重抽三选一（替代旧轮换顺序口径）
+      this.startOptions = redrawStartOffer(START_STATES, this.startOptions);
+      this.startNotice = '刷新完成：已从余下 6 种状态重抽三选一，原选择保留';
+      this.trace(`起始状态刷新完成，新展示面 ${this.startOptions.map((s) => s.name).join('/')}，广告计数 ${this.adPolicy.totalUsed}/32`);
       this.showStartChoice();
     }, (msg) => {
       this.startNotice = msg;
@@ -2053,6 +2095,17 @@ export class RunView {
     if (state.attackBonusPct) this.attackBonusPct += state.attackBonusPct;
     if (state.endTurnArmor) this.endTurnArmor += state.endTurnArmor;
     if (state.openingEnergyBonus) this.openingEnergyBonus += state.openingEnergyBonus;
+    // T44 六新态全局加成接入
+    if (state.firstTurnAttackBonusPct) this.firstTurnAttackBonusPct += state.firstTurnAttackBonusPct;
+    if (state.drawPerTurn) this.drawPerTurn = state.drawPerTurn;
+    if (state.endTurnHeal) this.endTurnHeal += state.endTurnHeal;
+    if (state.firstCardDiscountPerTurn) this.firstCardDiscountPerTurn += state.firstCardDiscountPerTurn;
+    if (state.growPerWin) this.growPerWin += state.growPerWin;
+    if (state.coinPerWin) this.coinPerWin += state.coinPerWin;
+    if (state.startCoinBonus) {
+      this.coin += state.startCoinBonus;
+      this.trace(`丰收：开局金币 +${state.startCoinBonus}（余额 ${this.coin}）`);
+    }
     this.startStateName = state.name;
     this.startApplied = true;
     this.startOpen = false;
@@ -2187,6 +2240,10 @@ export class RunView {
       attackBonusPct: this.attackBonusPct,
       endTurnArmor: this.endTurnArmor,
       openingEnergyBonus: this.openingEnergyBonus,
+      firstTurnAttackBonusPct: this.firstTurnAttackBonusPct || undefined,
+      drawPerTurn: this.drawPerTurn || undefined,
+      endTurnHeal: this.endTurnHeal || undefined,
+      firstCardDiscountPerTurn: this.firstCardDiscountPerTurn || undefined,
       intentDamageScale: difficultyTier(this.difficulty).intentDamageScale,
       seed: (this.seed + n.index * 97) % 100000,
     });
@@ -2233,7 +2290,21 @@ export class RunView {
       const reward = battleCoin(n.kind, this.normalBattleWins);
       if (n.kind === 'battle') this.normalBattleWins += 1;
       this.coin += reward;
-      this.trace(`节点 ${n.index} 胜利，剩余血量 ${this.hp}，金币 +${reward}（余额 ${this.coin}）`);
+      // T44 丰收：每胜追加金币
+      if (this.coinPerWin > 0) this.coin += this.coinPerWin;
+      // T44 熟战：每胜随机 1 张攻击牌伤害 +growPerWin（本局上限 8 层）
+      if (this.growPerWin > 0 && this.growCount < 8) {
+        const attacks = this.deck.filter((c) => c.type === 'attack');
+        if (attacks.length) {
+          const pick = attacks[Math.floor(Math.random() * attacks.length)];
+          const idx = this.deck.indexOf(pick);
+          const grown = growCard(pick, this.growPerWin);
+          this.deck[idx] = grown;
+          this.growCount += 1;
+          this.trace(`熟战：「${grown.name}」伤害 +${this.growPerWin}（叠 ${this.growCount}/8，文案 ${grown.text}）`);
+        }
+      }
+      this.trace(`节点 ${n.index} 胜利，剩余血量 ${this.hp}，金币 +${reward}${this.coinPerWin > 0 ? `+${this.coinPerWin}(丰收)` : ''}（余额 ${this.coin}）`);
       if (n.kind === 'boss') {
         this.advance();
         return;

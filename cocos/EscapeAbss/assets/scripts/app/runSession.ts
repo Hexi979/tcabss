@@ -16,7 +16,7 @@ export interface RunSnapshot {
   /** 本局累计战斗回合，结算时长与埋点共用 */
   turns: number;
   startedAt: number;
-  /** 牌组压缩成 `specId|upgraded`，避免整份 CardDef 撑爆 8KB 存档上限 */
+  /** 牌组压缩成 `specId|upgraded|grow`，避免整份 CardDef 撑爆 8KB 存档上限 */
   deck?: string[];
   seed?: number;
   branch?: string | null;
@@ -25,9 +25,20 @@ export interface RunSnapshot {
   startStateId?: string | null;
   startStateName?: string;
   startApplied?: boolean;
+  /** T44：第 0 节点当前展示的三态 id（断点恢复后保持同一展示面） */
+  startOfferIds?: string[];
   attackBonusPct?: number;
   endTurnArmor?: number;
   openingEnergyBonus?: number;
+  /** T44 九态新增全局加成（0/缺省 = 未选该轴） */
+  firstTurnAttackBonusPct?: number;
+  drawPerTurn?: number;
+  endTurnHeal?: number;
+  firstCardDiscountPerTurn?: number;
+  growPerWin?: number;
+  /** T44 熟战已叠层数（上限 8） */
+  growCount?: number;
+  coinPerWin?: number;
   battleTurns?: number;
   /** AdPolicy.snapshot() 的原样结果，由 RunView 解释 */
   adPolicy?: unknown;

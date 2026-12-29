@@ -39,6 +39,14 @@ export interface BattleOptions {
   endTurnArmor?: number;
   /** 起始状态「筹备」：每场战斗首回合能量 +1 */
   openingEnergyBonus?: number;
+  /** T44 起始状态「先锋」：每场战斗第 1 回合攻击牌伤害加成 */
+  firstTurnAttackBonusPct?: number;
+  /** T44 起始状态「敏锐」：每回合抽牌数（缺省 5） */
+  drawPerTurn?: number;
+  /** T44 起始状态「调息」：每回合结束回血 */
+  endTurnHeal?: number;
+  /** T44 起始状态「清心」：每回合首张牌费用减免 */
+  firstCardDiscountPerTurn?: number;
   /** T29 难度：敌人意图攻击伤害系数，只作用于 attack 意图，不影响护甲/重伤/蓄力 */
   intentDamageScale?: number;
   maxEnergy?: number;
@@ -58,6 +66,14 @@ export class Battle {
   private readonly endTurnArmor: number;
   private readonly openingEnergyBonus: number;
   private readonly intentDamageScale: number;
+  /** T44 先锋：首回合攻击加成 */
+  private readonly firstTurnAttackBonusPct: number;
+  /** T44 敏锐：每回合抽牌数 */
+  private readonly drawPerTurn: number;
+  /** T44 调息：回合末回血 */
+  private readonly endTurnHeal: number;
+  /** T44 清心：每回合首张牌减免 */
+  private readonly firstCardDiscountPerTurn: number;
 
   constructor(opts: BattleOptions) {
     this.rng = opts.rng ?? createRng(opts.seed ?? 1);
@@ -67,6 +83,10 @@ export class Battle {
     this.endTurnArmor = opts.endTurnArmor ?? 0;
     this.openingEnergyBonus = opts.openingEnergyBonus ?? 0;
     this.intentDamageScale = opts.intentDamageScale ?? 1;
+    this.firstTurnAttackBonusPct = opts.firstTurnAttackBonusPct ?? 0;
+    this.drawPerTurn = opts.drawPerTurn ?? HAND_SIZE;
+    this.endTurnHeal = opts.endTurnHeal ?? 0;
+    this.firstCardDiscountPerTurn = opts.firstCardDiscountPerTurn ?? 0;
     const hp = opts.playerHp ?? 80;
     const maxHp = opts.playerMaxHp ?? hp;
     this.state = {
@@ -86,7 +106,7 @@ export class Battle {
         guardSelfDamage: 0,
         pendingEnergy: 0,
         nextFirstCardDiscount: 0,
-        firstCardDiscount: 0,
+        firstCardDiscount: this.firstCardDiscountPerTurn,
         doubleNextAttack: false,
         hpLossCount: 0,
         bloodrage: false,
@@ -98,13 +118,17 @@ export class Battle {
       selection: { mode: 'idle', handIndex: null, zone: null },
       log: [],
     };
-    this.draw(HAND_SIZE);
+    this.draw(this.drawPerTurn);
     this.log(`战斗开始：${this.state.enemies.map((e) => `${e.def.name}(${e.hp})`).join(' / ')}`);
     if (this.openingEnergyBonus > 0) {
       this.log(`筹备：首回合能量 +${this.openingEnergyBonus}（当前 ${this.state.player.energy}）`);
     }
     if (this.attackBonusPct > 0) this.log(`锋芒：攻击牌伤害 +${Math.round(this.attackBonusPct * 100)}%`);
     if (this.endTurnArmor > 0) this.log(`坚韧：每回合结束护甲 +${this.endTurnArmor}`);
+    if (this.firstTurnAttackBonusPct > 0) this.log(`先锋：首回合攻击牌伤害 +${Math.round(this.firstTurnAttackBonusPct * 100)}%`);
+    if (this.drawPerTurn !== HAND_SIZE) this.log(`敏锐：每回合抽 ${this.drawPerTurn} 张`);
+    if (this.endTurnHeal > 0) this.log(`调息：每回合结束回血 ${this.endTurnHeal}`);
+    if (this.firstCardDiscountPerTurn > 0) this.log(`清心：每回合首张牌费用 -${this.firstCardDiscountPerTurn}`);
     if (this.intentDamageScale !== 1) this.log(`难度：敌人意图伤害 ×${this.intentDamageScale.toFixed(2)}`);
   }
 
@@ -210,8 +234,10 @@ export class Battle {
       state: this.state,
       target,
       hit: (enemy: EnemyState, base: number, hits: number, wound?: number) => {
-        const scaled = card.type === 'attack' && this.attackBonusPct > 0
-          ? Math.round(base * (1 + this.attackBonusPct))
+        // T44 先锋：第 1 回合叠加首回合加成；与锋芒同用「×系数后取整、多段逐段」口径
+        const pct = this.attackBonusPct + (this.state.turn === 1 ? this.firstTurnAttackBonusPct : 0);
+        const scaled = card.type === 'attack' && pct > 0
+          ? Math.round(base * (1 + pct))
           : base;
         return this.hitEnemy(enemy, scaled, hits, wound, card.name);
       },
@@ -301,6 +327,16 @@ export class Battle {
       this.log(`坚韧：回合结束护甲 +${this.endTurnArmor}（当前 ${this.state.player.armor}）`);
     }
 
+    // T44 调息：与坚韧同一时点结算，回血不超过最大血量
+    if (this.endTurnHeal > 0) {
+      const p = this.state.player;
+      const heal = Math.min(this.endTurnHeal, Math.max(0, p.maxHp - p.hp));
+      if (heal > 0) {
+        p.hp += heal;
+        this.log(`调息：回合结束回血 +${heal}（当前 ${p.hp}/${p.maxHp}）`);
+      }
+    }
+
     // 2. 敌人按意图行动
     this.state.phase = 'enemy';
     // 敌人护甲只保护到玩家回合结束，进入敌人阶段先清零（否则防御意图会无限叠加）
@@ -359,11 +395,20 @@ export class Battle {
     player.stun = 0;
     player.vigor = 0;
     player.pendingEnergy = 0;
+    const fromCardEffect = player.nextFirstCardDiscount;
     player.firstCardDiscount = player.nextFirstCardDiscount;
     player.nextFirstCardDiscount = 0;
-    if (player.firstCardDiscount > 0) this.log(`稳住：本回合首张牌费用 -${player.firstCardDiscount}`);
+    // T44 清心：每回合首张牌减免（与「稳住」叠加时取较大值）
+    if (this.firstCardDiscountPerTurn > 0) {
+      player.firstCardDiscount = Math.max(player.firstCardDiscount, this.firstCardDiscountPerTurn);
+    }
+    if (player.firstCardDiscount > 0) {
+      this.log(fromCardEffect > 0
+        ? `稳住：本回合首张牌费用 -${player.firstCardDiscount}`
+        : `清心：本回合首张牌费用 -${player.firstCardDiscount}`);
+    }
     this.state.phase = 'player';
-    this.draw(HAND_SIZE);
+    this.draw(this.drawPerTurn);
     this.log(`回合 ${this.state.turn} 开始：能量 ${player.energy}，手牌 ${this.state.hand.map((c) => c.name).join('、') || '空'}`);
     return this.ok();
   }

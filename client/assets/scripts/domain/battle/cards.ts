@@ -5,9 +5,9 @@
  *   - DEMO_ENEMIES 只用于教学单场与爬塔普通战占位，12 种敌人在 T24 接表。
  */
 import type { EnemyDef } from './types';
-import { makeStarterDeck, STARTER_DECK, upgradeCard, cardLabel, CARD_POOL, CARD_BY_ID, makeCard } from './cardPool';
+import { makeStarterDeck, STARTER_DECK, upgradeCard, cardLabel, CARD_POOL, CARD_BY_ID, makeCard, growCard } from './cardPool';
 
-export { STARTER_DECK, makeStarterDeck, upgradeCard, cardLabel, CARD_POOL, CARD_BY_ID, makeCard };
+export { STARTER_DECK, makeStarterDeck, upgradeCard, cardLabel, CARD_POOL, CARD_BY_ID, makeCard, growCard };
 
 /** 教学单场：拾荒者 ×3（第 2 节点形态），方便验证三锁定区 */
 export const DEMO_ENEMIES: EnemyDef[] = [1, 2, 3].map((n) => ({
