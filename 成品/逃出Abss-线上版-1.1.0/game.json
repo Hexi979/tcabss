@@ -1,0 +1,27 @@
+{
+  "deviceOrientation": "portrait",
+  "networkTimeout": {
+    "request": 5000,
+    "connectSocket": 5000,
+    "uploadFile": 5000,
+    "downloadFile": 500000
+  },
+  "subpackages": [
+    {
+      "name": "art-main",
+      "root": "subpackages/art-main"
+    },
+    {
+      "name": "art-p1",
+      "root": "subpackages/art-p1"
+    },
+    {
+      "name": "art-p2",
+      "root": "subpackages/art-p2"
+    },
+    {
+      "name": "art-remote",
+      "root": "subpackages/art-remote"
+    }
+  ]
+}
