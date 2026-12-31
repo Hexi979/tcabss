@@ -1,0 +1,14 @@
+{
+  "name": "escape-abss-code-fortify",
+  "version": "1.0.0",
+  "private": true,
+  "description": "《逃出深渊》微信小游戏 JS 深度保护（代码混淆 + 水印）流水线",
+  "type": "module",
+  "scripts": {
+    "fortify": "node fortify.mjs",
+    "init-key": "node init-key.mjs"
+  },
+  "dependencies": {
+    "minigame-code-fortify-cli": "0.1.8"
+  }
+}
