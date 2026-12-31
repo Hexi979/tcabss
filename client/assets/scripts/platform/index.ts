@@ -7,6 +7,44 @@ import { fakePlatform } from './fakePlatform';
 import { SimulatedAdPort, WechatAdAdapter } from './rewardedAd';
 import { BootPayload, PlatformOptions, PlatformPorts } from './types';
 
+/** 《逃出深渊》游戏圈首页「游戏内打开」openlink（2026-12-30 在 MP 后台生成） */
+export const GAME_CLUB_HOME_OPENLINK =
+  '-SSEykJvFV3pORt5kTNpS2LiKrXAL2mneb-yIVFOyavTZgNIIx0_ykq4VJlorP-6aqzHOCXlc07qnqrtMYnw-avCgA5aEF3cIyVK0IMxRi-Ggse4mpPZOLCMlna1ngs2WoarTYI0M6XWi-8NY2IJYvZnciP2DFqbwDcvkFJevgbnwuMrvX6Pk3AAHjrIzIAYFamWEtZ0zCvio-Kbqh4X7gB25f3qir21t8SlGCTGEvSA15PBkAMJQzVbuFO1yzirUziKOE9mGhCbZU2cwIlBGStxbytKINxnX3_O_-Qf-wgYjwoXJatIZrTNF9_BLDsQHCqNMA6A-1zkrp6SgDTOyA';
+
+export interface OpenGameCircleResult {
+  ok: boolean;
+  reason?: string;
+}
+
+/**
+ * 打开游戏圈首页：微信内用 wx.createPageManager 加载 MP 生成的 openlink。
+ * 非微信环境（编辑器预览 / 单机版）会返回 ok=false，不抛异常，方便页面统一降级。
+ */
+export function openGameCircle(openlink: string = GAME_CLUB_HOME_OPENLINK): Promise<OpenGameCircleResult> {
+  const g: any = globalThis as any;
+  const wxApi = g.wx;
+  const pageManager = typeof wxApi?.createPageManager === 'function' ? wxApi.createPageManager() : null;
+  if (!pageManager || typeof pageManager.load !== 'function' || typeof pageManager.show !== 'function') {
+    return Promise.resolve({ ok: false, reason: '当前环境不支持游戏圈' });
+  }
+  try {
+    return Promise.resolve(pageManager.load({ openlink }))
+      .then(() => {
+        pageManager.show();
+        return { ok: true };
+      })
+      .catch((err: any) => ({
+        ok: false,
+        reason: String(err?.errMsg ?? err?.message ?? err ?? '打开游戏圈失败'),
+      }));
+  } catch (err: any) {
+    return Promise.resolve({
+      ok: false,
+      reason: String(err?.errMsg ?? err?.message ?? err ?? '打开游戏圈失败'),
+    });
+  }
+}
+
 export function createPlatform(opts: PlatformOptions = {}): PlatformPorts {
   if (!opts.forceFake && !opts.localOnly) {
     const cloud = CloudAdapter.fromWx({ log: opts.log });

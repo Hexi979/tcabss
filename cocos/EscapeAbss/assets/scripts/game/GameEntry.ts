@@ -11,7 +11,7 @@ import { BundleLoader, defaultBundleSpecs } from '../app/bundleLoader';
 import { RunSession } from '../app/runSession';
 import { RunSaveStore } from '../app/runSaveStore';
 import { SaveQueue } from '../app/saveQueue';
-import { createDialogPort, createPlatform, PlatformPorts, type IAdminPort } from '../platform';
+import { createDialogPort, createPlatform, openGameCircle, PlatformPorts, type IAdminPort } from '../platform';
 import { openBattle, openCardLab, openEnemyLab } from '../view/battle/BattleView';
 import { openRun, type RunHandle } from '../view/run/RunView';
 import { openAdmin, type AdminHandle } from '../view/admin/AdminView';
@@ -29,6 +29,9 @@ const { ccclass } = _decorator;
 
 /** 云开发环境 ID，改这里换环境 */
 const ENV_ID = 'cloud1-d8g73vasv3c6b1572';
+
+/** 转发卡片标题（转发给朋友 / 分享到朋友圈共用；不配 imageUrl 时微信默认用小游戏 logo） */
+const SHARE_TITLE = '逃出深渊｜竖屏策略卡牌脱出';
 
 /** 竖版设计分辨率：小游戏是 portrait，横版 1280×720 会被拉伸裁切 */
 const DESIGN_W = 720;
@@ -69,6 +72,8 @@ export class GameEntry extends Component {
                 this.log(`[mem] 微信内存警告 level=${res?.level ?? '-'}`);
             });
         }
+        // 右上角菜单的转发/朋友圈入口默认不可点，需主动开启并注册转发内容
+        this.setupShareMenu(wxApi);
 
         // 运行时强制竖版设计分辨率：固定宽度 720，高度按机型延伸
         view.setDesignResolutionSize(DESIGN_W, DESIGN_H, ResolutionPolicy.FIXED_WIDTH);
@@ -101,6 +106,40 @@ export class GameEntry extends Component {
 
         // 切后台/小游戏隐藏前把队列排空，避免丢节点存档
         game.on(Game.EVENT_HIDE, this.onHide, this);
+    }
+
+    /**
+     * 开启微信右上角分享菜单：
+     * - 「转发给朋友」：wx.showShareMenu 开启，wx.onShareAppMessage 提供卡片标题；
+     * - 「分享到朋友圈」：需同时声明 shareTimeline 并注册 wx.onShareTimeline（微信 Beta，仅 Android 支持）。
+     * 编辑器/非微信环境没有 wx 时静默跳过；老基础库缺某个 API 时逐个降级，不影响启动。
+     */
+    private setupShareMenu(wxApi: any): void {
+        if (!wxApi) return;
+        try {
+            if (typeof wxApi.showShareMenu === 'function') {
+                const ret = wxApi.showShareMenu({ menus: ['shareAppMessage', 'shareTimeline'] });
+                if (ret && typeof ret.catch === 'function') {
+                    ret.catch((err: any) => console.warn('[share] showShareMenu 失败', err));
+                }
+            }
+        } catch (err) {
+            console.warn('[share] showShareMenu 异常', err);
+        }
+        try {
+            if (typeof wxApi.onShareAppMessage === 'function') {
+                wxApi.onShareAppMessage(() => ({ title: SHARE_TITLE }));
+            }
+        } catch (err) {
+            console.warn('[share] onShareAppMessage 注册失败', err);
+        }
+        try {
+            if (typeof wxApi.onShareTimeline === 'function') {
+                wxApi.onShareTimeline(() => ({ title: SHARE_TITLE }));
+            }
+        } catch (err) {
+            console.warn('[share] onShareTimeline 注册失败', err);
+        }
     }
 
     onDestroy(): void {
@@ -563,8 +602,53 @@ export class GameEntry extends Component {
             this.titleBgSprite = bgSprite;
         }
 
+        // 游戏圈入口：放在右下角，避开中间的试玩/开始按钮；标题页和编辑器试玩页都能点到
+        this.buildGameClubEntry(host);
+
         console.log(`HUD 建立：Canvas ${w}x${h}，layer=${node.layer}，父节点=${host.name}`);
         return host;
+    }
+
+    /** 右下角「游戏圈」入口：微信内用 openlink 打开游戏圈首页，非微信环境仅写日志 */
+    private buildGameClubEntry(host: Node): void {
+        const vs = view.getVisibleSize();
+        const w = vs.width;
+        const h = vs.height;
+        const safe = getSafeInsets();
+        const btn = new Node('GameClubEntryBtn');
+        btn.layer = Layers.Enum.UI_2D;
+        host.addChild(btn);
+        // 命中区比视觉药丸略大，手机上更好点中
+        btn.addComponent(UITransform).setContentSize(168, 88);
+        btn.setPosition(w / 2 - 96, -h / 2 + safe.bottom + 40);
+        const g = btn.addComponent(Graphics);
+        g.fillColor = new Color(18, 28, 44, 225);
+        g.roundRect(-74, -31, 148, 62, 31);
+        g.fill();
+        g.lineWidth = 2;
+        g.strokeColor = new Color(214, 178, 104, 230);
+        g.stroke();
+        const l = new Node('GameClubEntryLabel');
+        l.layer = Layers.Enum.UI_2D;
+        btn.addChild(l);
+        l.addComponent(UITransform).setContentSize(132, 48);
+        const label = l.addComponent(Label);
+        label.fontSize = 24;
+        label.lineHeight = 30;
+        label.color = new Color(250, 238, 208, 255);
+        label.horizontalAlign = Label.HorizontalAlign.CENTER;
+        label.verticalAlign = Label.VerticalAlign.CENTER;
+        label.string = '游戏圈';
+        btn.on(Node.EventType.TOUCH_END, () => {
+            this.log('打开游戏圈');
+            void openGameCircle().then((res) => {
+                if (res.ok) {
+                    this.log('已打开游戏圈');
+                } else {
+                    this.log(`游戏圈打开失败：${res.reason ?? '未知原因'}`);
+                }
+            });
+        }, this);
     }
 
     /**
