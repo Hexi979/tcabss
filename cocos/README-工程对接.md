@@ -36,3 +36,11 @@ pwsh -File G:\Xcx\cocos\tools\preview-wechat.ps1
 ## 后续注意
 - 上线前云函数侧仍需 `ENV_NAME=prod` 与 `ADMIN_OPENIDS`（dev 的 `__asOpenid`/cli-bootstrap 兜底不可带入正式环境）
 - 主包 1.81MB 仍有富余，后续加卡牌美术资源时优先放子包/远程资源
+
+## 代码深度保护（2026-12-31 接入）
+按官方文档 [游戏深度保护插件](https://developers.weixin.qq.com/minigame/dev/devtools/codeprotect.html) 接入 CLI 加固流水线，工具在根目录 `tools/code-fortify/`（`README.md` 为完整说明）。
+
+- `fortify.mjs`：对**成品目录**的 `assets/main/**/*.js`（1.1.0 即 `assets/main/index.<hash>.js`）做代码混淆 level 3 + 代码水印，输出到新目录并回填加固 JS 与 `.map`；原成品不动。用法：
+  `node tools/code-fortify/fortify.mjs --src "成品\逃出Abss-线上版-1.1.0" --out "成品\逃出Abss-线上版-1.1.0-加固"`。
+- `init-key.mjs`：生成 RSA 密钥对到 `D:\RuanJian\Doc\微信密钥\codefortify\`（`id_rsa.conf` 严禁放进项目或提交 git），把同目录 `public_key.pem` 上传到 MP 后台「开发支持 → 研发工具箱 → 密钥管理」。
+- 加固版应先在开发者工具/真机回归一局再提审；`.map` 敏感、随包提审但不要外传。开发者工具里的「游戏深度保护」插件与 CLI 等价，二选一，勿重复加固。
